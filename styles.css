@@ -310,15 +310,10 @@ dialog.is-closing::backdrop{animation:backdrop-disappear var(--overlay-exit-dura
   .site-header.is-scrolled .mobile-header-toggle{visibility:visible;pointer-events:auto}
   .mobile-header-toggle svg{position:absolute;fill:none;stroke:currentColor;pointer-events:none}
   .mobile-header-outline{inset:0;width:52px;height:52px;stroke-width:1}
-  .mobile-header-lines{
-    right:2px;bottom:3px;width:15px;height:15px;stroke-width:1.5;stroke-linecap:round;
-    border-radius:4px;background:var(--surface);opacity:0;
-  }
-  .mobile-header-toggle :is(rect,path){
+  .mobile-header-outline rect{
     stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--header-fold-duration) var(--ease-out);
   }
-  .site-header.is-compact .mobile-header-lines{opacity:1}
-  .site-header.is-compact .mobile-header-toggle :is(rect,path){stroke-dashoffset:0}
+  .site-header.is-compact .mobile-header-outline rect{stroke-dashoffset:0}
   .preference-menu{inset-block-start:calc(60px + env(safe-area-inset-top))}
   html[data-startup=revealing] .site-header{animation:none}
 }

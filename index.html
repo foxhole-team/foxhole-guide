@@ -116,7 +116,6 @@
       </a>
       <button type="button" class="mobile-header-toggle" aria-controls="header-actions" aria-expanded="false" aria-label="Настройки сайта" data-i18n-aria="siteControls">
         <svg class="mobile-header-outline" viewBox="0 0 52 52" aria-hidden="true"><rect x=".75" y=".75" width="50.5" height="50.5" rx="13" pathLength="1"/></svg>
-        <svg class="mobile-header-lines" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10m-10 3h10m-10 3h10" pathLength="1"/></svg>
       </button>
       <nav id="header-actions" class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
         <button type="button" class="icon-button search-trigger" data-open="search-dialog" aria-label="Поиск по руководству" data-i18n-aria="search"><svg aria-hidden="true"><use href="#icon-search"/></svg></button>
@@ -147,7 +146,7 @@
         <h1 id="hero-title" tabindex="-1"><span data-i18n="heroLine1">Твоя сеть.</span><span class="accent-text" data-i18n="heroLine2">Твои правила.</span></h1>
         <p class="hero-description" data-i18n="heroDescription">Настрой VPN на телефоне и роутере. Выбери маршруты для домашней сети. Управляй всем из одного приложения или браузера.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#install"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="startGuide">Начать настройку</span></a>
+          <a class="button button-primary" href="#install"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="startGuide">Инструкция</span></a>
           <a class="button button-secondary" href="#downloads"><svg aria-hidden="true"><use href="#icon-download"/></svg><span data-i18n="downloadPdf">Скачать PDF</span></a>
         </div>
         <div class="hero-platforms" aria-label="Платформы" data-i18n-aria="platforms"><span>Android</span><span>OpenWrt</span><span>HTML5</span><span>RUST</span></div>
@@ -171,7 +170,7 @@
 
     <div class="guide-layout" id="guide" tabindex="-1">
       <aside class="sidebar" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation">
-        <button class="sidebar-search" type="button" data-open="search-dialog"><svg aria-hidden="true"><use href="#icon-search"/></svg><span data-i18n="searchShort">Найти в руководстве</span><kbd>/</kbd></button>
+        <button class="sidebar-search" type="button" data-open="search-dialog"><svg aria-hidden="true"><use href="#icon-search"/></svg><span data-i18n="searchShort">Поиск</span><kbd>/</kbd></button>
         <div class="sidebar-label" data-i18n="contents">Оглавление</div>
         <nav id="desktop-contents"></nav>
         <a class="sidebar-download" href="#downloads"><svg aria-hidden="true"><use href="#icon-file"/></svg><span data-i18n="offlineGuide">PDF для офлайн-чтения</span></a>
@@ -199,7 +198,7 @@
   <div class="mobile-reader-tools"><button type="button" data-open="contents-dialog"><svg aria-hidden="true"><use href="#icon-list"/></svg><span id="mobile-current-section" data-i18n="contents">Оглавление</span><svg class="reader-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button><a href="#top" aria-label="Наверх" data-i18n-aria="backToTop"><svg aria-hidden="true"><use href="#icon-up"/></svg></a></div>
   </div>
 
-  <dialog id="contents-dialog" class="modal contents-modal" aria-labelledby="contents-title"><div class="modal-heading"><h2 id="contents-title" data-i18n="contents">Оглавление</h2><button class="icon-button" type="button" data-close="contents-dialog" aria-label="Закрыть" data-i18n-aria="close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div><button class="contents-search" type="button" data-open="search-dialog"><svg aria-hidden="true"><use href="#icon-search"/></svg><span data-i18n="searchShort">Найти в руководстве</span></button><nav id="mobile-contents"></nav></dialog>
+  <dialog id="contents-dialog" class="modal contents-modal" aria-labelledby="contents-title"><div class="modal-heading"><h2 id="contents-title" data-i18n="contents">Оглавление</h2><button class="icon-button" type="button" data-close="contents-dialog" aria-label="Закрыть" data-i18n-aria="close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div><button class="contents-search" type="button" data-open="search-dialog"><svg aria-hidden="true"><use href="#icon-search"/></svg><span data-i18n="searchShort">Поиск</span></button><nav id="mobile-contents"></nav></dialog>
 
   <dialog id="search-dialog" class="modal search-modal" aria-labelledby="search-title"><div class="modal-heading"><h2 id="search-title" data-i18n="search">Поиск по руководству</h2><button class="icon-button" type="button" data-close="search-dialog" aria-label="Закрыть" data-i18n-aria="close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div><label class="search-field"><svg aria-hidden="true"><use href="#icon-search"/></svg><input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="VPN, установка, Steam…" aria-label="Поисковый запрос" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchQuery"></label><p id="search-status" class="search-status" aria-live="polite"></p><div id="search-results"></div></dialog>
 
