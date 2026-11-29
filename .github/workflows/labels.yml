@@ -1,0 +1,91 @@
+name: Sync issue labels
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/labels.json
+      - .github/workflows/labels.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: issue-labels
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create or update the configured labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.parse import quote
+          from urllib.request import Request, urlopen
+
+          labels = json.loads(Path('.github/labels.json').read_text(encoding='utf-8'))
+          names = set()
+          for label in labels:
+              name = label.get('name')
+              if not isinstance(name, str) or not name.strip() or name.casefold() in names:
+                  raise ValueError('Labels must have unique, nonempty names.')
+              if not re.fullmatch(r'[0-9a-fA-F]{6}', label.get('color', '')):
+                  raise ValueError(f'Invalid label color: {name}')
+              if not isinstance(label.get('description'), str) or len(label['description']) > 100:
+                  raise ValueError(f'Invalid label description: {name}')
+              names.add(name.casefold())
+
+          base = os.environ['GITHUB_API_URL'].rstrip('/')
+          endpoint = base + '/repos/' + os.environ['GITHUB_REPOSITORY'] + '/labels'
+          headers = {
+              'Accept': 'application/vnd.github+json',
+              'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+              'X-GitHub-Api-Version': '2026-03-10',
+              'User-Agent': 'foxhole-guide-labels',
+          }
+
+          def request(method, url, payload=None):
+              data = None if payload is None else json.dumps(payload).encode('utf-8')
+              request_headers = dict(headers)
+              if data is not None:
+                  request_headers['Content-Type'] = 'application/json'
+              req = Request(url, data=data, headers=request_headers, method=method)
+              with urlopen(req, timeout=30) as response:
+                  return json.load(response)
+
+          for label in labels:
+              url = endpoint + '/' + quote(label['name'], safe='')
+              try:
+                  current = request('GET', url)
+              except HTTPError as error:
+                  if error.code != 404:
+                      raise
+                  request('POST', endpoint, label)
+                  print('Created:', label['name'])
+                  continue
+              if (current.get('archived_at') is None
+                      and current.get('color', '').lower() == label['color'].lower()
+                      and (current.get('description') or '') == label['description']):
+                  print('Unchanged:', label['name'])
+                  continue
+              request('PATCH', url, {'color': label['color'], 'description': label['description'], 'archived': False})
+              print('Updated:', label['name'])
+          PY

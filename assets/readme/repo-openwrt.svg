@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="40" viewBox="0 0 144 40" role="img" aria-labelledby="title">
+  <title id="title">FoxHole OpenWrt</title>
+  <rect x=".5" y=".5" width="143" height="39" rx="8" fill="#15110b" stroke="#78502b"/>
+  <path d="M9 1h126" stroke="#f68b3d" stroke-opacity=".32"/>
+  <g transform="translate(12 10) scale(.8)" fill="none" stroke="#f68b3d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="12" width="20" height="9" rx="2"/><path d="M5 12V5m14 7V5M6 17h.01M10 17h.01M14 17h.01m-5-9a4.2 4.2 0 0 1 6 0m-8-3a7 7 0 0 1 10 0"/></g>
+  <text x="40" y="24" fill="#f6ecdf" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="700">FoxHole OpenWrt</text>
+</svg>

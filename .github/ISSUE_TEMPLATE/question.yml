@@ -1,0 +1,21 @@
+name: Guide question
+description: Ask about the instructions or using this guide.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page or section
+      placeholder: Link, heading, or PDF filename and page
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What have you tried?
+      description: Add the relevant steps or context, if any.

@@ -1,0 +1,44 @@
+name: Translation correction
+description: Improve a translation in the website or PDF guide.
+title: "[Translation]: "
+labels: ["documentation"]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English (en)
+        - Russian (ru)
+        - German (de)
+        - French (fr)
+        - Spanish (es)
+        - Japanese (ja)
+        - Simplified Chinese (zh-CN)
+        - Arabic (ar)
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Page, section, or PDF page
+      placeholder: Link or filename and the affected heading or control
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current text
+    validations:
+      required: true
+  - type: textarea
+    id: suggested
+    attributes:
+      label: Suggested translation
+    validations:
+      required: true
+  - type: textarea
+    id: explanation
+    attributes:
+      label: Explanation
+      description: Explain any terminology, grammar, or context that helps review the change.

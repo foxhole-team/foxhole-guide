@@ -1,0 +1,721 @@
+#!/usr/bin/env python3
+"""Validate this buildless site and, optionally, its distributable ZIP.
+
+Uses only Python's standard library. This does not contact external services
+or replace a browser check of responsive layout and interaction.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import html
+from html.parser import HTMLParser
+import json
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import sys
+from urllib.parse import unquote, urlsplit
+import xml.etree.ElementTree as ET
+import zipfile
+
+
+LOCALES = ('en', 'ru', 'de', 'fr', 'es', 'ja', 'zh-CN', 'ar')
+THEMES = ('dark', 'light', 'night')
+SCREEN_ROLES = ('vpn-main', 'vpn-router', 'vpn-router-full', 'guard-main', 'guard-router', 'dashboard')
+SECTION_IDS = (
+    'overview', 'install', 'web', 'android', 'pairing', 'routing',
+    'games', 'home', 'updates', 'troubleshooting', 'verification',
+)
+MIN_UI_KEY_COUNT = 50
+STARTUP_UI_KEYS = {'settingsTitle', 'saveSettings'}
+CODE_ELEMENTS = re.compile(r'<code\b[^>]*>.*?</code>', re.S)
+
+FORBIDDEN_PARTS = {
+    '.git', '.openai', '.codex', '.idea', '.vscode', '__pycache__',
+    '__MACOSX', 'node_modules', '.DS_Store', '.pytest_cache',
+}
+FORBIDDEN_NAMES = {
+    '.env', '.env.local', '.env.production', '.npmrc', '.pypirc',
+    'id_rsa', 'id_ed25519', 'credentials.json', 'library_upload_request.json',
+    'library_download_request.json',
+}
+TEXT_SUFFIXES = {'.html', '.css', '.js', '.json', '.yml', '.yaml', '.md', '.py', '.txt'}
+SECRET_PATTERNS = {
+    'private key': re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'),
+    'GitHub personal token': re.compile(r'\bgh[pousr]_[A-Za-z0-9]{30,}\b'),
+    'GitHub fine-grained token': re.compile(r'\bgithub_pat_[A-Za-z0-9_]{40,}\b'),
+    'AWS access key': re.compile(r'\b(?:AKIA|ASIA)[A-Z0-9]{16}\b'),
+}
+
+
+class DocumentLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.refs: list[str] = []
+        self.ids: set[str] = set()
+        self.issues: list[str] = []
+        self.ui_keys: set[str] = set()
+        self.images: list[dict[str, str | None]] = []
+        self.elements_by_id: dict[str, tuple[str, dict[str, str | None]]] = {}
+        self.deployment_urls: list[tuple[str, dict[str, str | None]]] = []
+        self.viewport = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        data = dict(attrs)
+        for key in ('data-i18n', 'data-i18n-aria', 'data-i18n-alt', 'data-i18n-placeholder'):
+            if data.get(key):
+                self.ui_keys.add(data[key])
+        if data.get('id'):
+            self.ids.add(data['id'])
+            self.elements_by_id[data['id']] = (tag, data)
+        if 'data-deploy-url' in data:
+            self.deployment_urls.append((tag, data))
+        if tag == 'meta' and data.get('name', '').lower() == 'viewport':
+            self.viewport = 'width=device-width' in data.get('content', '').replace(' ', '')
+        for key in ('src', 'href', 'poster'):
+            if data.get(key):
+                self.refs.append(data[key])
+        if tag == 'meta' and (data.get('property') in ('og:url', 'og:image') or data.get('name') == 'twitter:image'):
+            if data.get('content'):
+                self.refs.append(data['content'])
+        if data.get('srcset'):
+            for part in data['srcset'].split(','):
+                value = part.strip().split()
+                if value:
+                    self.refs.append(value[0])
+        if tag == 'img' and 'alt' not in data:
+            self.issues.append('An image is missing its alt attribute')
+        if tag == 'img':
+            self.images.append(data)
+        if tag == 'a' and data.get('target') == '_blank':
+            rel = set(data.get('rel', '').split())
+            if 'noopener' not in rel:
+                self.issues.append('A target=_blank link is missing rel=noopener')
+
+
+def load_content(path: Path) -> dict:
+    value = path.read_text(encoding='utf-8')
+    start = re.search(r'window\.FH_CONTENT\s*=\s*', value)
+    if not start:
+        raise ValueError('Expected window.FH_CONTENT = { ...JSON... };')
+    decoder = json.JSONDecoder()
+    content, end = decoder.raw_decode(value[start.end():])
+    remainder = value[start.end() + end:].strip()
+    if remainder not in ('', ';'):
+        raise ValueError('Content must be a JSON object assignment, without executable trailing code')
+    if not isinstance(content, dict):
+        raise ValueError('FH_CONTENT must be an object')
+    return content
+
+
+def portable_path(value: str) -> str | None:
+    """Return a reason if a distributed path contains unsafe/private material."""
+    path = PurePosixPath(value)
+    if path.is_absolute() or '..' in path.parts or '\\' in value or re.match(r'^[A-Za-z]:', value):
+        return 'absolute path, parent traversal or backslash path'
+    for part in path.parts:
+        if part in FORBIDDEN_PARTS or part in FORBIDDEN_NAMES:
+            return f'private or generated entry {part!r}'
+        if part.startswith('._') or (part.startswith('.env.') and part != '.env.example'):
+            return f'private or platform metadata entry {part!r}'
+    return None
+
+
+def inspect_secrets(name: str, data: bytes, errors: list[str]) -> None:
+    if Path(name).suffix.lower() not in TEXT_SUFFIXES and Path(name).name != 'LICENSE':
+        return
+    try:
+        text = data.decode('utf-8')
+    except UnicodeDecodeError:
+        return
+    for label, pattern in SECRET_PATTERNS.items():
+        if pattern.search(text):
+            errors.append(f'{name}: looks like a {label}; review it before distribution')
+
+
+def check_reference(value: str, base: Path, root: Path, ids: set[str],
+                    origin: str, errors: list[str]) -> bool:
+    value = html.unescape(value.strip())
+    if not value or '${' in value or '{{' in value:
+        return False
+    if value.startswith(('data:', 'blob:')):
+        return False
+    try:
+        url = urlsplit(value)
+    except ValueError:
+        errors.append(f'{origin}: malformed URL {value!r}')
+        return False
+    if url.scheme in ('http', 'https', 'mailto', 'tel', 'data', 'blob') or url.netloc:
+        return False
+    if url.scheme:
+        errors.append(f'{origin}: unsupported resource URL scheme {url.scheme!r}')
+        return False
+    if not url.path:
+        if url.fragment and unquote(url.fragment) not in ids:
+            errors.append(f'{origin}: unknown page anchor #{url.fragment}')
+        return False
+    if url.path.startswith('/'):
+        errors.append(f'{origin}: root-relative URL breaks repository Pages paths: {value}')
+        return False
+    target = (base / unquote(url.path)).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        errors.append(f'{origin}: local URL leaves the site directory: {value}')
+        return False
+    if not target.exists():
+        errors.append(f'{origin}: missing local resource {value}')
+    elif target.is_dir() and not (target / 'index.html').is_file():
+        errors.append(f'{origin}: local link points to a folder without index.html: {value}')
+    return True
+
+
+def validate_zip(path: Path, root: Path, errors: list[str]) -> int:
+    if not path.is_file():
+        errors.append(f'ZIP not found: {path}')
+        return 0
+    count = 0
+    with zipfile.ZipFile(path) as archive:
+        seen: set[str] = set()
+        files: dict[str, zipfile.ZipInfo] = {}
+        for entry in archive.infolist():
+            if entry.filename in seen:
+                errors.append(f'ZIP has duplicate entry: {entry.filename}')
+            seen.add(entry.filename)
+            problem = portable_path(entry.filename)
+            if problem:
+                errors.append(f'ZIP {entry.filename}: {problem}')
+            if stat.S_ISLNK(entry.external_attr >> 16):
+                errors.append(f'ZIP contains a symlink: {entry.filename}')
+            if not entry.is_dir():
+                count += 1
+                files[entry.filename] = entry
+                inspect_secrets(entry.filename, archive.read(entry), errors)
+        index_candidates = [name for name in files if name == 'index.html' or name.endswith('/index.html')]
+        if len(index_candidates) != 1:
+            errors.append('ZIP must contain exactly one site index.html')
+            return count
+        prefix = index_candidates[0][:-len('index.html')]
+        expected: set[str] = set()
+        for local in root.rglob('*'):
+            if not local.is_file() or local.resolve() == path.resolve():
+                continue
+            relative = local.relative_to(root).as_posix()
+            if portable_path(relative):
+                continue
+            member = prefix + relative
+            expected.add(member)
+            if member not in files:
+                errors.append(f'ZIP is missing {relative}')
+            elif archive.read(files[member]) != local.read_bytes():
+                errors.append(f'ZIP has stale or altered bytes for {relative}')
+        for member in files.keys() - expected:
+            errors.append(f'ZIP contains an unexpected file: {member}')
+    return count
+
+
+def screen_path(locale: str, theme: str, role: str) -> str:
+    """Mirror the website's local, theme-specific screenshot selection."""
+    screen_locale = 'ru' if locale == 'ru' else 'en'
+    ending = f'-{theme}' if role in ('dashboard', 'vpn-router-full') else '-light' if theme == 'light' else ''
+    return f'assets/screens/{screen_locale}-{role}{ending}.svg'
+
+
+def validate_screens(root: Path, expected: set[str], errors: list[str]) -> dict:
+    path = root / 'assets/screens/crops.json'
+    if not path.is_file():
+        return {}
+    try:
+        crops = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(crops, dict):
+            raise ValueError('Expected an object keyed by screenshot filename stem')
+    except (ValueError, UnicodeError) as exc:
+        errors.append(f'assets/screens/crops.json: {exc}')
+        return {}
+    expected_names = {Path(name).stem for name in expected}
+    if set(crops) != expected_names:
+        errors.append('assets/screens/crops.json: entries must match the 28 supplied screenshot SVGs')
+    common_crops: dict[str, tuple] = {}
+    for name in sorted(expected):
+        file = root / name
+        if not file.is_file() or file.stem not in crops:
+            continue
+        try:
+            crop = crops[file.stem]
+            rect = crop['crop']
+            if (not isinstance(rect, list) or len(rect) != 4
+                    or any(type(v) is not int for v in rect)):
+                raise ValueError('Crop must contain four integer coordinates')
+            left, top, right, bottom = rect
+            width, height = right - left, bottom - top
+            if min(left, top) < 0 or min(width, height) <= 0:
+                raise ValueError('Crop rectangle has invalid dimensions')
+            if (crop['width'], crop['height']) != (width, height):
+                raise ValueError('Crop dimensions do not match its rectangle')
+            svg = ET.fromstring(file.read_bytes())
+            if (float(svg.get('width', '0')), float(svg.get('height', '0'))) != (width, height):
+                raise ValueError('SVG dimensions do not match the recorded crop')
+            if [float(v) for v in svg.get('viewBox', '').replace(',', ' ').split()] != [0, 0, width, height]:
+                raise ValueError('SVG viewBox does not match the cropped viewport')
+            images = [el for el in svg.iter() if el.tag.rsplit('}', 1)[-1] == 'image']
+            if len(images) != 1:
+                raise ValueError('Screenshot SVG must contain exactly one supplied image')
+            image = images[0]
+            href = image.get('{http://www.w3.org/1999/xlink}href', image.get('href', ''))
+            if not href.startswith('data:image/png;base64,'):
+                raise ValueError('Screenshot must embed its original PNG without external dependencies')
+            png = base64.b64decode(href.split(',', 1)[1], validate=True)
+            if png[:8] != b'\x89PNG\r\n\x1a\n' or png[12:16] != b'IHDR':
+                raise ValueError('Embedded screenshot is not a valid PNG')
+            source_width = int.from_bytes(png[16:20], 'big')
+            source_height = int.from_bytes(png[20:24], 'big')
+            if right > source_width or bottom > source_height:
+                raise ValueError('Crop extends beyond the supplied screenshot')
+            if (float(image.get('x', '0')), float(image.get('y', '0'))) != (-left, -top):
+                raise ValueError('Embedded PNG position does not match the crop rectangle')
+            if (float(image.get('width', '0')), float(image.get('height', '0'))) != (source_width, source_height):
+                raise ValueError('Embedded screenshot has been stretched or resized')
+            role = next(role for role in sorted(SCREEN_ROLES, key=len, reverse=True) if f'-{role}' in file.stem)
+            comparison_key = role
+            if role == 'vpn-router-full':
+                if rect != [0, 0, source_width, source_height]:
+                    raise ValueError('The overview router screenshot must retain its entire original image')
+                comparison_key += '-' + file.stem.rsplit('-', 1)[-1]
+                expected_size = (856, 1800) if file.stem.endswith('-night') else (945, 2048)
+                if (source_width, source_height) != expected_size:
+                    raise ValueError(f'Unexpected full screenshot size: expected {expected_size}')
+                if crop.get('source_sha256') != hashlib.sha256(png).hexdigest():
+                    raise ValueError('Full screenshot bytes differ from the recorded source SHA256')
+                if file.stem.endswith('-night'):
+                    image_locale = 'ru-RU' if file.stem.startswith('ru-') else 'en-US'
+                    source_url = ('https://github.com/foxhole-team/foxhole-vpn/blob/main/'
+                                  f'fastlane/metadata/android/{image_locale}/images/phoneScreenshots/02_openwrt.png')
+                    if crop.get('source') != source_url:
+                        raise ValueError('Night full screenshot is missing its project-source attribution')
+                    blob_hash = hashlib.sha1(b'blob ' + str(len(png)).encode('ascii') + b'\0' + png).hexdigest()
+                    if crop.get('git_blob_sha') != blob_hash:
+                        raise ValueError('Night full screenshot bytes differ from the recorded Git blob')
+            if comparison_key in common_crops and common_crops[comparison_key] != tuple(rect):
+                raise ValueError(f'{comparison_key} crops differ between corresponding screenshots')
+            common_crops[comparison_key] = tuple(rect)
+        except (ValueError, TypeError, KeyError, ET.ParseError, StopIteration) as exc:
+            errors.append(f'{name}: {exc}')
+    for locale in LOCALES:
+        for theme in THEMES:
+            for role in SCREEN_ROLES:
+                target = screen_path(locale, theme, role)
+                if target not in expected or not (root / target).is_file():
+                    errors.append(f'{locale}/{theme}/{role}: missing selected screenshot {target}')
+    return crops
+
+
+def validate_download_manifest(root: Path, errors: list[str]) -> None:
+    file = root / 'assets/downloads.json'
+    if not file.is_file():
+        return
+    try:
+        entries = json.loads(file.read_text(encoding='utf-8'))['locales']
+        if set(entries) != set(LOCALES):
+            raise ValueError('Expected exactly eight locales')
+        for locale, variants in entries.items():
+            if set(variants) != set(THEMES):
+                raise ValueError(f'{locale}: expected three themes')
+            for theme, entry in variants.items():
+                pdf = f'downloads/FoxHole-Guide-{locale}-{theme}.pdf'
+                preview = f'assets/previews/{locale}-{theme}.webp'
+                if entry['pdf'] != pdf or entry['preview'] != preview:
+                    raise ValueError(f'{locale}/{theme}: incorrect PDF or preview path')
+                if not (root / pdf).is_file():
+                    continue  # Reported with the other required files.
+                data = (root / pdf).read_bytes()
+                if entry['bytes'] != len(data) or entry['sha256'] != hashlib.sha256(data).hexdigest():
+                    raise ValueError(f'{locale}/{theme}: PDF size/hash differs from its manifest')
+                if type(entry['pages']) is not int or entry['pages'] <= 0:
+                    raise ValueError(f'{locale}/{theme}: invalid page count')
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
+        errors.append(f'assets/downloads.json: {exc}')
+
+
+def validate_branding(root: Path, errors: list[str]) -> list[str]:
+    """Check deployable icon and social-card assets without image libraries."""
+    expected_pngs = {
+        'apple-touch-icon.png': (180, 180),
+        'icon-192.png': (192, 192),
+        'icon-512.png': (512, 512),
+        'social-card.png': (1200, 630),
+    }
+    for name, dimensions in expected_pngs.items():
+        path = root / 'assets/images' / name
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if data[:8] != b'\x89PNG\r\n\x1a\n' or data[12:16] != b'IHDR':
+            errors.append(f'assets/images/{name}: invalid PNG header')
+        elif (int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')) != dimensions:
+            errors.append(f'assets/images/{name}: expected dimensions {dimensions}')
+    ico = root / 'favicon.ico'
+    if ico.is_file():
+        data = ico.read_bytes()
+        count = int.from_bytes(data[4:6], 'little')
+        if data[:4] != b'\x00\x00\x01\x00' or count != 3 or len(data) < 6 + 16 * count:
+            errors.append('favicon.ico: expected a valid ICO with three sizes')
+        else:
+            sizes = set()
+            for i in range(count):
+                entry = data[6 + 16 * i:22 + 16 * i]
+                sizes.add((entry[0] or 256, entry[1] or 256))
+                length, offset = int.from_bytes(entry[8:12], 'little'), int.from_bytes(entry[12:16], 'little')
+                if not length or offset < 6 + 16 * count or offset + length > len(data):
+                    errors.append('favicon.ico: invalid embedded icon bounds')
+            if sizes != {(16, 16), (32, 32), (48, 48)}:
+                errors.append('favicon.ico: expected 16, 32 and 48 pixel icons')
+    manifest_file = root / 'site.webmanifest'
+    if not manifest_file.is_file():
+        return []
+    try:
+        manifest = json.loads(manifest_file.read_text(encoding='utf-8'))
+        if manifest.get('start_url') != './' or manifest.get('scope') != './':
+            raise ValueError('start_url and scope must remain relative to the site folder')
+        icons = manifest['icons']
+        expected_icons = {
+            ('assets/images/icon-192.png', '192x192', 'image/png'),
+            ('assets/images/icon-512.png', '512x512', 'image/png'),
+        }
+        if {(item['src'], item['sizes'], item['type']) for item in icons} != expected_icons:
+            raise ValueError('Expected the local 192 and 512 pixel PNG icons')
+        return [item['src'] for item in icons]
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
+        errors.append(f'site.webmanifest: {exc}')
+        return []
+
+
+def validate_page_controls(doc: DocumentLinks, errors: list[str]) -> None:
+    for control, menu in (
+        ('language-button', 'language-menu'),
+        ('appearance-button', 'appearance-menu'),
+        ('startup-language-trigger', 'startup-language-menu'),
+        ('startup-theme-trigger', 'startup-theme-menu'),
+    ):
+        tag, attrs = doc.elements_by_id.get(control, ('', {}))
+        if tag != 'button' or attrs.get('data-dropdown') != menu or attrs.get('aria-controls') != menu:
+            errors.append(f'index.html: missing or disconnected dropdown control {control}')
+        menu_tag, menu_attrs = doc.elements_by_id.get(menu, ('', {}))
+        if (menu_tag == 'dialog' or menu_attrs.get('role') != 'menu'
+                or menu_attrs.get('aria-labelledby') != control or 'hidden' not in menu_attrs):
+            errors.append(f'index.html: {menu} must be an initially hidden labelled dropdown menu')
+    if {'language-dialog', 'theme-dialog', 'appearance-dialog'} & doc.ids:
+        errors.append('index.html: obsolete language/theme dialogs remain')
+    _, loader_attrs = doc.elements_by_id.get('startup-preloader', ('', {}))
+    if loader_attrs.get('role') != 'status':
+        errors.append('index.html: startup-preloader must be an accessible loading status')
+    settings_tag, settings_attrs = doc.elements_by_id.get('startup-settings', ('', {}))
+    if (settings_tag != 'dialog' or 'open' in settings_attrs
+            or settings_attrs.get('aria-labelledby') != 'startup-settings-title'):
+        errors.append('index.html: startup-settings must be an initially closed labelled native dialog')
+    _, settings_title = doc.elements_by_id.get('startup-settings-title', ('', {}))
+    if settings_title.get('data-i18n') != 'settingsTitle':
+        errors.append('index.html: startup settings title must use its shared translation')
+    save_tag, _ = doc.elements_by_id.get('startup-save', ('', {}))
+    if save_tag != 'button' or 'saveSettings' not in doc.ui_keys:
+        errors.append('index.html: startup settings need a translated Save button')
+    if 'site-shell' not in doc.ids:
+        errors.append('index.html: site-shell is required for the startup reveal')
+    expected = {
+        'canonical': '', 'og:url': '',
+        'og:image': 'assets/images/social-card.png',
+        'twitter:image': 'assets/images/social-card.png',
+    }
+    actual = {}
+    values = {}
+    for tag, attrs in doc.deployment_urls:
+        key = 'canonical' if tag == 'link' and attrs.get('rel') == 'canonical' else attrs.get('property', attrs.get('name'))
+        actual[key] = attrs.get('data-deploy-url')
+        values[key] = attrs.get('href') if tag == 'link' else attrs.get('content')
+    if len(doc.deployment_urls) != 4 or actual != expected:
+        errors.append('index.html: expected four canonical/social URL markers for configure_pages.py')
+        return
+    base = values['canonical']
+    if base == './':
+        resolved = {key: relative or './' for key, relative in expected.items()}
+    elif isinstance(base, str) and base.startswith('https://') and base.endswith('/'):
+        resolved = {key: base + relative for key, relative in expected.items()}
+    else:
+        errors.append('index.html: canonical URL must be ./ or the configured public HTTPS base URL')
+        return
+    if values != resolved:
+        errors.append('index.html: canonical and social-image URLs do not share the configured deployment base')
+
+
+
+def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[str, DocumentLinks]], set[str]]:
+    """Validate editable locale files and their ready-to-serve browser bundle."""
+    locales: dict[str, dict] = {}
+    documents: list[tuple[str, DocumentLinks]] = []
+    ids: set[str] = set(SECTION_IDS) | {f'heading-{sid}' for sid in SECTION_IDS}
+    actual = {p.stem for p in (root / 'content').glob('*.json')}
+    if actual != set(LOCALES):
+        errors.append(f'content/: expected exactly these locales: {", ".join(LOCALES)}')
+    for locale in LOCALES:
+        file = root / 'content' / f'{locale}.json'
+        if not file.is_file():
+            continue  # Reported with the other required files below.
+        try:
+            value = json.loads(file.read_text(encoding='utf-8'))
+            if not isinstance(value, dict):
+                raise ValueError('The locale must be a JSON object')
+            for key in ('title', 'description'):
+                if not isinstance(value.get(key), str) or not value[key].strip():
+                    raise ValueError(f'Missing {key}')
+            ui = value.get('ui')
+            if not isinstance(ui, dict) or len(ui) < MIN_UI_KEY_COUNT:
+                raise ValueError(f'Expected at least {MIN_UI_KEY_COUNT} UI keys')
+            if any(not isinstance(v, str) or not v.strip() for v in ui.values()):
+                raise ValueError('UI values must be nonempty strings')
+            if missing_startup := STARTUP_UI_KEYS - set(ui):
+                raise ValueError(f'Missing startup UI keys: {", ".join(sorted(missing_startup))}')
+            sections = value.get('sections')
+            if not isinstance(sections, list) or any(not isinstance(s, dict) for s in sections):
+                raise ValueError('sections must be an array of objects')
+            if [s.get('id') for s in sections] != list(SECTION_IDS):
+                raise ValueError('Expected the same 11 section IDs in canonical order')
+            for section in sections:
+                sid = section['id']
+                for key in ('nav', 'title', 'intro', 'html'):
+                    if not isinstance(section.get(key), str) or not section[key].strip():
+                        raise ValueError(f'{sid}: missing {key}')
+                body = section['html']
+                if re.search(r'<\s*script\b|\son[a-z]+\s*=', body, re.I):
+                    raise ValueError(f'{sid}: executable code inside guide HTML')
+                doc = DocumentLinks()
+                doc.feed(body)
+                documents.append((f'content/{locale}.json ({sid})', doc))
+                ids.update(doc.ids)
+                expected_screen_language = 'ru' if locale == 'ru' else 'en'
+                for ref in doc.refs:
+                    if ref.startswith('assets/screens/') and not ref.startswith(f'assets/screens/{expected_screen_language}-'):
+                        errors.append(f'content/{locale}.json ({sid}): expected {expected_screen_language} application screenshot: {ref}')
+                for image in doc.images:
+                    role = image.get('data-screen')
+                    if role not in SCREEN_ROLES:
+                        errors.append(f'content/{locale}.json ({sid}): screenshot is missing a valid data-screen role')
+                    elif image.get('src') != screen_path(locale, 'dark', role):
+                        errors.append(f'content/{locale}.json ({sid}): incorrect default screenshot for {role}')
+                if sid == 'overview':
+                    overview_roles = [image.get('data-screen') for image in doc.images]
+                    if overview_roles != ['guard-main', 'guard-router', 'vpn-main', 'vpn-router-full']:
+                        errors.append(f'content/{locale}.json (overview): expected four screenshots in order: Guard main, Guard router, VPN main, full VPN router')
+                if sid == 'pairing' and [image.get('data-screen') for image in doc.images] != ['vpn-router']:
+                    errors.append(f'content/{locale}.json (pairing): expected the cropped VPN router screenshot')
+            locales[locale] = value
+        except (ValueError, TypeError, KeyError, UnicodeError) as exc:
+            errors.append(f'content/{locale}.json: {exc}')
+
+    reference = locales.get('ru')
+    if reference:
+        for locale, value in locales.items():
+            if set(value['ui']) != set(reference['ui']):
+                errors.append(f'content/{locale}.json: UI keys differ from Russian source')
+            for source, translated in zip(reference['sections'], value['sections']):
+                sid = source['id']
+                if CODE_ELEMENTS.findall(source['html']) != CODE_ELEMENTS.findall(translated['html']):
+                    errors.append(f'content/{locale}.json ({sid}): command/inline code differs from Russian source')
+                source_links = re.findall(r'\bhref="([^"]*)"', source['html'])
+                translated_links = re.findall(r'\bhref="([^"]*)"', translated['html'])
+                if source_links != translated_links:
+                    errors.append(f'content/{locale}.json ({sid}): links differ from Russian source')
+                source_tags = re.findall(r'</?([a-zA-Z][\w:-]*)\b', source['html'])
+                translated_tags = re.findall(r'</?([a-zA-Z][\w:-]*)\b', translated['html'])
+                if source_tags != translated_tags:
+                    errors.append(f'content/{locale}.json ({sid}): HTML structure differs from Russian source')
+    bundle = root / 'assets/content.js'
+    if bundle.is_file():
+        try:
+            generated = load_content(bundle)
+            if set(generated) != set(LOCALES):
+                errors.append('assets/content.js: expected all eight locales')
+            for locale, value in locales.items():
+                if generated.get(locale) != value:
+                    errors.append(f'assets/content.js is stale for {locale}; run python3 scripts/build_content.py')
+        except (ValueError, TypeError, UnicodeError) as exc:
+            errors.append(f'assets/content.js: {exc}')
+    return locales, documents, ids
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--zip', type=Path, dest='zip_path')
+    args = parser.parse_args()
+    root = args.root.resolve()
+    errors: list[str] = []
+    expected_pdfs = {f'downloads/FoxHole-Guide-{locale}-{theme}.pdf' for locale in LOCALES for theme in THEMES}
+    expected_previews = {f'assets/previews/{locale}-{theme}.webp' for locale in LOCALES for theme in THEMES}
+    expected_screens = {screen_path(locale, theme, role)
+                        for locale in ('ru', 'en') for theme in THEMES for role in SCREEN_ROLES}
+    font_files = (
+        'tiny5.woff', 'jetbrains-mono.woff', 'jetbrains-mono-medium.woff',
+        'noto-sans.woff', 'noto-sans-bold.woff',
+        'noto-arabic.woff2', 'noto-arabic-bold.woff2',
+        'noto-jp.woff2', 'noto-jp-bold.woff2', 'noto-sc.woff2', 'noto-sc-bold.woff2',
+        'Tiny5-OFL.txt', 'JetBrainsMono-OFL.txt', 'NotoSans-OFL.txt',
+        'NotoArabic-LICENSE.txt', 'NotoCJK-LICENSE.txt',
+    )
+    required = {
+        'index.html', 'styles.css', 'app.js', 'assets/content.js', 'README.md',
+        'scripts/build_content.py', 'scripts/check_site.py', 'scripts/configure_pages.py',
+        '.github/workflows/pages.yml', '.nojekyll', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+        '.github/workflows/labels.yml', '.github/labels.json',
+        '.github/ISSUE_TEMPLATE/bug_report.yml', '.github/ISSUE_TEMPLATE/documentation.yml',
+        '.github/ISSUE_TEMPLATE/translation.yml', '.github/ISSUE_TEMPLATE/feature_request.yml',
+        '.github/ISSUE_TEMPLATE/question.yml', '.github/ISSUE_TEMPLATE/config.yml',
+        'assets/screens/crops.json', 'assets/downloads.json',
+        'assets/images/logo-color.webp', 'assets/images/logo-mono.png',
+        'assets/images/foxhole-animated.gif', 'assets/readme/open-guide.svg',
+        'favicon.ico', 'site.webmanifest', 'assets/images/favicon.svg',
+        'assets/images/apple-touch-icon.png', 'assets/images/icon-192.png',
+        'assets/images/icon-512.png', 'assets/images/social-card.png',
+    } | expected_pdfs | expected_previews | expected_screens
+    required.update(f'content/{locale}.json' for locale in LOCALES)
+    required.update(f'assets/fonts/{name}' for name in font_files)
+    required.update(f'assets/readme/repo-{name}.svg' for name in ('vpn', 'guard', 'core', 'openwrt', 'db'))
+    required.update(f'assets/readme/pdf-{theme}.svg' for theme in THEMES)
+    for name in sorted(required):
+        if not (root / name).is_file():
+            errors.append(f'Missing required file: {name}')
+
+    actual_pdfs = {p.relative_to(root).as_posix() for p in (root / 'downloads').rglob('*')
+                   if p.is_file() and p.suffix.lower() == '.pdf'}
+    actual_previews = {p.relative_to(root).as_posix() for p in (root / 'assets/previews').rglob('*')
+                       if p.is_file() and p.suffix.lower() == '.webp'}
+    for extra in sorted(actual_pdfs - expected_pdfs):
+        errors.append(f'Unexpected or obsolete PDF: {extra}')
+    for extra in sorted(actual_previews - expected_previews):
+        errors.append(f'Unexpected PDF preview: {extra}')
+    for old_name in ('ru-main.png', 'en-main.png', 'ru-router.png', 'en-router.png',
+                     'pdf-cover-color.png', 'pdf-cover-night.png', 'dashboard.png'):
+        if (root / 'assets/images' / old_name).exists():
+            errors.append(f'Obsolete asset remains: assets/images/{old_name}')
+
+    crops = validate_screens(root, expected_screens, errors)
+    validate_download_manifest(root, errors)
+    manifest_refs = validate_branding(root, errors)
+    locales, documents, all_ids = validate_locales(root, errors)
+    index = root / 'index.html'
+    if index.is_file():
+        doc = DocumentLinks()
+        doc.feed(index.read_text(encoding='utf-8'))
+        documents.append(('index.html', doc))
+        all_ids.update(doc.ids)
+        if not doc.viewport:
+            errors.append('index.html: responsive viewport meta tag is missing')
+        validate_page_controls(doc, errors)
+
+    reference_count = 0
+    for ref in manifest_refs:
+        reference_count += check_reference(ref, root, root, all_ids, 'site.webmanifest', errors)
+    used_ui_keys: set[str] = set()
+    for origin, doc in documents:
+        used_ui_keys.update(doc.ui_keys)
+        errors.extend(f'{origin}: {issue}' for issue in doc.issues)
+        for value in doc.refs:
+            reference_count += check_reference(value, root, root, all_ids, origin, errors)
+        for image in doc.images:
+            if not image.get('data-screen'):
+                continue
+            crop = crops.get(Path(image.get('src') or '').stem)
+            if crop and (image.get('width'), image.get('height')) != (str(crop['width']), str(crop['height'])):
+                errors.append(f'{origin}: screenshot dimensions differ from its crop: {image.get("src")}')
+
+    css_urls = re.compile(r'url\(\s*[\'"]?([^\)\'"\s]+)[\'"]?\s*\)', re.I)
+    css_imports = re.compile(r'@import\s+[\'"]([^\'"]+)[\'"]', re.I)
+    js_resources = re.compile(
+        r'([\'"`])((?:\.?\.?/)?(?:assets|downloads|content)/[^\'"`\r\n]*?'
+        r'\.(?:png|jpe?g|webp|svg|gif|ico|pdf|woff2?|ttf|otf|json|js|css)'
+        r'(?:[?#][^\'"`\r\n]*)?)\1', re.I)
+    markdown_links = re.compile(r'\[[^\]]*\]\(([^\s)]+)\)')
+    for item in root.rglob('*'):
+        if not item.is_file() or (args.zip_path and item.resolve() == args.zip_path.resolve()):
+            continue
+        relative = item.relative_to(root).as_posix()
+        # Git metadata belongs to the working checkout, never to a release ZIP.
+        if relative == '.git' or relative.startswith('.git/'):
+            continue
+        if relative not in required:
+            errors.append(f'{relative}: unexpected file; keep only the published site and its source/support files')
+        problem = portable_path(relative)
+        if problem:
+            errors.append(f'{relative}: {problem}')
+            continue
+        if item.is_symlink():
+            errors.append(f'{relative}: symlinks are not portable in the distribution')
+        data = item.read_bytes()
+        inspect_secrets(relative, data, errors)
+        suffix = item.suffix.lower()
+        if suffix == '.pdf':
+            if not data.startswith(b'%PDF-') or b'%%EOF' not in data[-4096:]:
+                errors.append(f'{relative}: missing PDF header or end-of-file marker')
+        if suffix == '.webp':
+            if len(data) < 12 or data[:4] != b'RIFF' or data[8:12] != b'WEBP':
+                errors.append(f'{relative}: invalid WebP header')
+            elif int.from_bytes(data[4:8], 'little') + 8 != len(data):
+                errors.append(f'{relative}: incomplete or unexpected WebP file length')
+        if suffix == '.css':
+            text = data.decode('utf-8')
+            for value in css_urls.findall(text) + css_imports.findall(text):
+                reference_count += check_reference(value, item.parent, root, all_ids, relative, errors)
+        if suffix == '.js' and item.name != 'content.js':
+            text = data.decode('utf-8')
+            used_ui_keys.update(re.findall(r'''(?<![\w$])t\(\s*['"]([^'"]+)['"]''', text))
+            for _, value in js_resources.findall(text):
+                reference_count += check_reference(value, root, root, all_ids, relative, errors)
+        if suffix == '.md':
+            markdown = data.decode('utf-8')
+            embedded_html = DocumentLinks()
+            embedded_html.feed(markdown)
+            errors.extend(f'{relative}: {issue}' for issue in embedded_html.issues)
+            for value in markdown_links.findall(markdown) + embedded_html.refs:
+                reference_count += check_reference(value, item.parent, root, all_ids, relative, errors)
+        if suffix == '.svg':
+            try:
+                svg = ET.fromstring(data)
+                svg_ids = {el.attrib['id'] for el in svg.iter() if 'id' in el.attrib}
+                for el in svg.iter():
+                    for attr, value in el.attrib.items():
+                        if attr in ('href', '{http://www.w3.org/1999/xlink}href'):
+                            reference_count += check_reference(value, item.parent, root, svg_ids, relative, errors)
+            except ET.ParseError as exc:
+                errors.append(f'{relative}: invalid SVG: {exc}')
+
+    for locale, value in locales.items():
+        missing_ui_keys = used_ui_keys - set(value['ui'])
+        if missing_ui_keys:
+            errors.append(f'content/{locale}.json: UI keys used by the page are missing: {", ".join(sorted(missing_ui_keys))}')
+
+    zip_count = None
+    if args.zip_path:
+        try:
+            zip_count = validate_zip(args.zip_path.resolve(), root, errors)
+        except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
+            errors.append(f'Unable to validate ZIP: {exc}')
+    if errors:
+        for issue in sorted(set(errors)):
+            print(f'ERROR: {issue}', file=sys.stderr)
+        print(f'FAILED: {len(set(errors))} issue(s).', file=sys.stderr)
+        return 1
+    ui_count = len(locales['ru']['ui'])
+    print(f'PASS: {len(locales)} locales, {ui_count} shared UI keys, {len(SECTION_IDS)} sections per locale, identical commands.')
+    print(f'PASS: content JSON matches the browser bundle; {reference_count} local references exist.')
+    print('PASS: 24 PDF downloads and matching hashes, 24 WebP previews, 28 screenshot SVGs and local font licences.')
+    print('PASS: 144 language/theme/screen selections resolve; crops and full-image source hashes match.')
+    print('PASS: startup settings, preference dropdowns, relative web manifest, icons and canonical/social preview metadata.')
+    print('PASS: only required site/source/support files; no private/tool entries or recognizable credentials (checkout .git ignored).')
+    if zip_count is not None:
+        print(f'PASS: ZIP has {zip_count} files and exactly matches the checked local files.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

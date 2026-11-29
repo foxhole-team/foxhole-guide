@@ -1,0 +1,138 @@
+{
+  "title": "FoxHole 网络软件的安装与部署",
+  "description": "FoxHole VPN 与 OpenWrt 实用指南：安装、配置、路由、游戏直连和家庭 VPN 服务器。",
+  "sections": [
+    {
+      "id": "overview",
+      "nav": "概览",
+      "title": "FoxHole Network 生态系统",
+      "intro": "手机、家庭路由器和共享网络核心，组成同一个生态系统。",
+      "html": "<p>在路由器上安装软件包，添加自己的 VPN 配置，并设置家庭网络的路由。通过浏览器或 FoxHole VPN 应用管理连接。</p>\n    <h3>生态系统的组成</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">组件</th><th scope=\"col\">用途</th></tr></thead><tbody><tr><td><a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPN</a></td><td>Android VPN 客户端，支持连接配置、流量场景和已配对路由器的管理。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-guard\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole Guard</a></td><td>提供 VPN、Tor、I2P 和本地防护功能的 Android 应用。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole OpenWrt</a></td><td>用于家用路由器的软件包，提供 VPN、路由规则和 HTML5 管理面板。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-core\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole Core</a></td><td>采用 Rust 编写的共享网络核心。可用功能取决于已安装的构建。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-db\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole DB</a></td><td>为生态系统提供经过签名的规则和参考数据。</td></tr></tbody></table></div><div class=\"screens-gallery\"><figure class=\"phone-figure\"><img data-screen=\"guard-main\" src=\"assets/screens/en-guard-main.svg\" alt=\"FoxHole Guard\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1930\"><figcaption>FoxHole Guard</figcaption></figure><figure class=\"phone-figure\"><img data-screen=\"guard-router\" src=\"assets/screens/en-guard-router.svg\" alt=\"FoxHole Guard · OpenWrt\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1930\"><figcaption>FoxHole Guard · OpenWrt</figcaption></figure><figure class=\"phone-figure\"><img data-screen=\"vpn-main\" src=\"assets/screens/en-vpn-main.svg\" alt=\"FoxHole VPN\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1675\"><figcaption>FoxHole VPN</figcaption></figure><figure class=\"phone-figure\"><img data-screen=\"vpn-router-full\" src=\"assets/screens/en-vpn-router-full-dark.svg\" alt=\"FoxHole VPN · OpenWrt\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"2048\"><figcaption>FoxHole VPN · OpenWrt</figcaption></figure></div><h3>路由器支持的协议</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">方向</th><th scope=\"col\">协议</th></tr></thead><tbody><tr><td>路由器 → 你的 VPN 服务器</td><td><strong>VLESS、Hysteria2 和 WireGuard。</strong>每种协议都需要相应的可用模块。</td></tr><tr><td>外部网络中的手机 → 家庭路由器</td><td><strong>Hysteria2。</strong>入站连接使用独立的服务器组件。</td></tr></tbody></table></div><aside class=\"note\"><strong>从你的使用场景开始。</strong>设置家庭网络，请先<a href=\"#install\">安装软件包</a>。仅在手机上使用 VPN，请打开<a href=\"#android\">Android 应用指南</a>。需要从外部访问家庭网络，请使用<a href=\"#home\">家庭 VPN 服务器</a>。</aside>\n    <p>连接需要你自己的服务器或 VPN 服务商提供的配置。网页面板可独立运行；Android 应用提供另一种更方便的路由器管理方式。</p>"
+    },
+    {
+      "id": "install",
+      "nav": "安装",
+      "title": "安装 OpenWrt 软件包",
+      "intro": "准备好路由器，验证发布签名，然后通过 SSH 运行安装程序。如果路由器使用全新安装且保持默认配置的 OpenWRT，也可以通过手机应用安装软件包。",
+      "html": "<aside class=\"note\"><strong>首次安装。</strong>如果已经安装 FoxHole OpenWRT，请使用<a href=\"#updates\">面板中的更新功能</a>。</aside>\n    <h3>检查软件包并安装</h3><pre><code class=\"language-sh\">(\n  set -eu\n  : &quot;${release_tag:?Complete the signature verification step first}&quot;\n  : &quot;${installer_sha256:?}&quot; &quot;${manifest_sha256:?}&quot;\n  fh_url=https://github.com/foxhole-team/foxhole-openwrt-client\n  fh_url=&quot;$fh_url/releases/download/$release_tag&quot;\n  fh_file=$(mktemp /tmp/foxhole-install.XXXXXX)\n  trap &#x27;rm -f &quot;$fh_file&quot;&#x27; EXIT\n  uclient-fetch -q -T 60 -O &quot;$fh_file&quot; &quot;$fh_url/install.sh&quot;\n  printf &#x27;%s  %s\\n&#x27; &quot;$installer_sha256&quot; &quot;$fh_file&quot; | sha256sum -c -\n  set -- --base-url &quot;$fh_url&quot; --manifest-sha256 &quot;$manifest_sha256&quot;\n  set -- &quot;$@&quot; --hy2 --auto\n  sh &quot;$fh_file&quot; &quot;$@&quot;\n  sh &quot;$fh_file&quot; &quot;$@&quot; --apply\n)</code></pre><p>第一次调用只检查软件包，不执行安装。第二次调用带有<code>--apply</code>，会显示协议；如果同意，请输入<code>y</code>。如果签名、校验和或兼容性检查失败，请停止操作。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">选项</th><th scope=\"col\">如何修改示例</th></tr></thead><tbody><tr><td>协议</td><td><code>--hy2</code>选择 Hysteria2；<code>--vless</code>选择 VLESS；<code>--wg</code>选择 WireGuard。如果目录中提供相应模块，可以同时选择多个。</td></tr><tr><td>存储</td><td><code>--auto</code>选择模式；<code>--flash</code>将软件包保存并安装到路由器的闪存中；<code>--ram</code>将软件包放入内存，重启后需要重新下载。设置会保留。</td></tr><tr><td>入站 VPN</td><td>安装完成后，打开“设置 → 家庭 VPN 服务器”。面板会提供可用的服务器组件。请参阅<a href=\"#home\">家庭 VPN 指南</a>。</td></tr></tbody></table></div><p>安装完成后，打开<strong>LuCI → 服务 → FoxHole OpenWRT Client → 面板</strong>，然后完成<a href=\"#web\">面板的初始设置</a>。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">安装与兼容性</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">已发布的版本</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/CLI.md\" target=\"_blank\" rel=\"noopener noreferrer\">命令行选项</a></p>"
+    },
+    {
+      "id": "web",
+      "nav": "网页面板",
+      "title": "HTML5 网页面板",
+      "intro": "在电脑、iPhone 或 Android 手机上的浏览器中管理路由器。",
+      "html": "<ol>\n      <li><strong>打开面板。</strong>在家庭网络中，进入 LuCI → 服务 → FoxHole OpenWRT Client → 面板。</li>\n      <li><strong>设置 PIN。</strong>阅读协议，并设置六位所有者 PIN。系统没有预设 PIN；它与 OpenWrt 密码不同。</li>\n      <li><strong>添加配置。</strong>在“VPN 服务器”中选择配置，然后点击“连接”。网页中的手动编辑器支持 Hysteria2；其他兼容配置可<a href=\"#pairing\">从应用传输</a>。</li>\n      <li><strong>检查模块。</strong>在“路由器 VPN → 协议”中安装可用协议。</li>\n    </ol><figure class=\"wide-figure\"><img data-screen=\"dashboard\" src=\"assets/screens/en-dashboard-dark.svg\" alt=\"FoxHole OpenWrt 网页面板，显示路由器统计和 VPN 配置\" loading=\"lazy\" decoding=\"async\" width=\"1248\" height=\"1040\"><figcaption>在一个面板中查看路由器统计、WAN 状态、延迟和出站 VPN 配置。</figcaption></figure><h3>直接打开面板</h3>\n    <p>如果启用了直接访问，在路由器网页管理地址后添加<code>/foxhole.html</code>，例如<code>https://192.168.1.1/foxhole.html</code>。请使用你的实际地址、协议和端口。如果直接访问已关闭，请通过 LuCI 打开面板。</p>\n    <h3>添加主屏幕快捷方式</h3>\n    <ul>\n      <li><strong>iPhone / Safari：</strong>打开面板的直接访问地址，选择“分享”→“添加到主屏幕”。</li>\n      <li><strong>Android / 浏览器：</strong>通过菜单安装网页应用或添加主屏幕快捷方式。具体名称取决于浏览器。</li>\n    </ul>\n    <p>通过快捷方式管理时，手机必须能够访问家庭路由器。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">软件包文档</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">OpenWrt 源代码</a></p>"
+    },
+    {
+      "id": "android",
+      "nav": "Android",
+      "title": "FoxHole VPN 应用",
+      "intro": "在同一个应用中使用手机 VPN 并管理家庭路由器。",
+      "html": "<ol>\n      <li><strong>安装应用。</strong>从官方发布页面下载适合设备架构的 APK。连接配置可从 VPN 服务商获取，也可使用自己的服务器。</li>\n      <li><strong>导入配置。</strong>点击“+”，选择剪贴板、文件、二维码或受支持的 HTTPS 订阅。使用订阅时，选择需要的节点和协议。</li>\n      <li><strong>启动手机 VPN。</strong>选择已保存的配置，点击启动按钮，并确认 Android 系统的 VPN 请求。检查连接状态，再打开一个网站。</li>\n      <li><strong>选择场景。</strong>“整个设备”会将手机流量通过 VPN 发送。在“代理”中，可为应用设置“通过 VPN”或“直连”规则。</li>\n    </ol><figure class=\"phone-figure\"><img data-screen=\"vpn-main\" src=\"assets/screens/en-vpn-main.svg\" alt=\"FoxHole VPN 应用主屏幕\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1675\"><figcaption>FoxHole VPN 主屏幕：配置、连接状态，以及路由器管理的快捷入口。</figcaption></figure><aside class=\"note\"><strong>手机和路由器的规则分别设置。</strong>应用场景控制手机流量。家庭网络中的其他设备请使用<a href=\"#routing\">路由器的路由规则</a>进行设置。</aside>\n    <h3>配置与快捷操作</h3>\n    <p>安装了相应模块的路由器可接收兼容的 VLESS、Hysteria2 和 WireGuard 节点。从 Clash/mihomo 导入的是服务器参数；路由规则在 FoxHole 中设置。</p>\n    <p>可在设置中选择主题，以及是否显示帮助按钮。主屏幕小组件显示 VPN 状态并提供快捷连接操作。点击顶部的路由器图标即可打开 OpenWrt 管理。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-vpn/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">下载 FoxHole VPN</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">应用帮助</a></p>"
+    },
+    {
+      "id": "pairing",
+      "nav": "应用中的路由器",
+      "title": "配对与配置传输",
+      "intro": "手机只需配对一次，即可管理路由器的 VPN 连接和已保存配置。",
+      "html": "<ol>\n      <li><strong>准备首次配对。</strong>先安装软件包并设置 PIN。连接到路由器的 Wi-Fi，暂时关闭手机 VPN，并在 Android 提示时允许访问本地网络。</li>\n      <li><strong>查找路由器。</strong>点击“查找路由器”，或输入网关的私有地址。点击“连接”，核对路由器身份，然后输入 PIN。</li>\n      <li><strong>传输兼容节点。</strong>打开“管理”→“+”，选择配置后点击“传输”。也可以长按手机上的配置，然后选择“将配置发送到路由器”。</li>\n      <li><strong>启动路由器 VPN。</strong>在 OpenWrt 界面中选择已传输的“VPN 配置”，然后点击“连接”。仅传输配置不会自动启动 VPN。</li>\n    </ol><figure class=\"phone-figure\"><img data-screen=\"vpn-router\" src=\"assets/screens/en-vpn-router.svg\" alt=\"VPN 应用中的 FoxHole OpenWrt 管理界面\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1171\"><figcaption>VPN 配置、国家/地区例外、家庭设备管理和入站 VPN 客户端。</figcaption></figure><aside class=\"note\"><strong>手机 VPN 已连接时管理路由器。</strong>在家庭 Wi-Fi 中，无需断开 FoxHole VPN 即可管理已配对的路由器。创建新配对时，需要关闭手机 VPN。</aside>\n    <h3>同步兼容配置</h3>\n    <p>所选节点会<strong>从手机传输到路由器</strong>。配置变更后，请重新传输，并检查路由器当前选择的配置。这不会启用名称、删除操作或整个订阅的持续双向同步。</p>\n    <p>配置和订阅链接可能包含访问凭据。仅与信任的人和设备分享。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">配对与传输</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPN 项目</a></p>"
+    },
+    {
+      "id": "routing",
+      "nav": "路由",
+      "title": "路由规则",
+      "intro": "先选择规则作用范围，再添加设备、网站和国家/地区的例外。",
+      "html": "<h3>规则作用范围</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">模式</th><th scope=\"col\">例外规则的适用方式</th></tr></thead><tbody><tr><td>整个网络</td><td>网站和国家/地区规则应用于整个局域网。游戏流量可启用<a href=\"#games\">“游戏不走 VPN”</a>进行直连。</td></tr><tr><td>指定设备</td><td>网站和国家/地区例外仅应用于列表中设为 VPN 的设备。网络中的其他设备通过 VPN 连接，不应用这些例外。</td></tr></tbody></table></div><h3>设备、网站和国家/地区</h3>\n    <p>在网页面板中启用局域网规则，并选择作用范围。在应用中打开<strong>“管理 → 家庭设备”</strong>，选择设备并设置路由。要按国家/地区绕过 VPN，请启用<strong>“流量不走 VPN”</strong>并选择国家/地区。网站可在网页面板的“路由规则”中添加。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">规则</th><th scope=\"col\">优先级与结果</th></tr></thead><tbody><tr><td>设备设为“不走 VPN” / Direct</td><td>流量直接连接。网站和国家/地区规则不会覆盖此结果。设备规则使用第一个匹配项。</td></tr><tr><td>设备设为“通过 VPN” / VPN</td><td>先处理网站的 VPN 规则，再处理网站直连规则和国家/地区例外。其余流量通过 VPN。</td></tr><tr><td>无设备规则，且选择“整个网络”</td><td>VPN 网站 → 直连网站 → 直连国家/地区 → 受支持的游戏流量 → 其余流量通过 VPN。</td></tr></tbody></table></div><aside class=\"note\"><strong>示例。</strong>将电视设为 Direct，将笔记本电脑设为 VPN。网站和国家/地区例外仍适用于笔记本电脑。要让某个网站始终走隧道，请为其明确设置 VPN 规则。</aside>\n    <h3>域名与 DNS</h3>\n    <p>使用<code>example.com</code>或<code>*.example.com</code>，不要包含页面路径。设备必须使用路由器的 DNS。自定义加密 DNS 和多个网站共用的 IP 地址可能降低匹配准确性。国家/地区根据目标 IP 地址范围判断。</p>\n    <p>请在规则实际适用的设备上检查路由。具体步骤见<a href=\"#updates\">“更新与检查”</a>。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">路由器文档</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/package/foxhole-openwrt-client/root/usr/share/foxhole/runtime-model.uc\" target=\"_blank\" rel=\"noopener noreferrer\">规则处理顺序</a></p>"
+    },
+    {
+      "id": "games",
+      "nav": "游戏不走 VPN",
+      "title": "游戏不走 VPN",
+      "intro": "在线游戏以及 Steam 和其他受支持服务的下载，直接通过互联网服务商连接。",
+      "html": "<p>启用<strong>“游戏不走 VPN”</strong>，将游戏连接以及 Steam 和其他受支持服务的下载流量从 VPN 隧道中分流，直接连接互联网。其他流量继续遵循你的路由规则。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">使用场景</th><th scope=\"col\">工作方式</th></tr></thead><tbody><tr><td>在线游戏</td><td>通过运营商的直连线路玩游戏，同时保留路由器 VPN 供其他任务使用。</td></tr><tr><td>Steam</td><td>直接下载和更新游戏，无需让下载流量经过 VPN 服务器。</td></tr><tr><td>其他游戏服务</td><td>受支持的服务使用相同的直连路由，无需为每次下载单独切换 VPN。</td></tr></tbody></table></div><h3>如何启用</h3>\n    <ol>\n      <li><strong>设置路由。</strong>连接路由器 VPN。启用局域网规则，并选择“整个网络”。在“流量不走 VPN”中选择需要直连的国家/地区。</li>\n      <li><strong>打开开关。</strong>在 FoxHole VPN 中打开 OpenWrt 管理和路由器设置，启用“游戏不走 VPN”。网页面板也提供同样的设置。</li>\n      <li><strong>启动游戏或下载。</strong>打开游戏，或在 Steam 等受支持的服务中开始下载。如果服务已经运行，请重新连接以检查新路由。</li>\n    </ol>\n    <aside class=\"note\"><strong>游戏直连，其他任务使用 VPN。</strong>保持路由器 VPN 连接，照常使用网站和应用。针对单个设备和网站的路由可在<a href=\"#routing\">“路由规则”</a>中设置。</aside><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">路由器设置</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">通过应用管理</a></p>"
+    },
+    {
+      "id": "home",
+      "nav": "家庭 VPN",
+      "title": "家庭 VPN 与智能连接",
+      "intro": "通过 Hysteria2 从外部连接家庭路由器，并在家庭 Wi-Fi 和移动数据之间切换。",
+      "html": "<h3>设置入站 VPN</h3>\n    <ol>\n      <li><strong>检查公网地址和 UDP 端口。</strong>路由器的 WAN 接口需要静态公网 IPv4 地址，以及可从外部访问的 UDP 端口。可向运营商申请公网 IP；CGNAT 不适用。如果公网地址分配给了独立光猫或调制解调器，请设置桥接模式。</li>\n      <li><strong>启用服务器。</strong>在“设置 → 家庭 VPN 服务器”中安装提供的组件，并启用服务器。确认拥有公网 IP 地址。</li>\n      <li><strong>创建客户端。</strong>打开“VPN 客户端”，创建配置并选择“导入到手机”。浏览器面板也可以提供连接链接或二维码。</li>\n      <li><strong>从其他网络测试。</strong>关闭手机 Wi-Fi，通过移动数据连接。测试网站访问和获准的局域网访问。使用配置中的端口：独立客户端端口从 UDP/14443 开始；共享端口模式使用 UDP/443。</li>\n    </ol>\n    <h3>从外部网络管理路由器</h3>\n    <p>对于已配对的路由器，启用<strong>“通过移动网络管理”</strong>，并使用直接从该路由器导入的可信家庭配置连接。面板仍通过已保存的私有地址访问，无需将 LuCI 或管理端口公开到互联网。</p>\n    <h3>在家与外出时的智能切换</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">步骤</th><th scope=\"col\">行为</th></tr></thead><tbody><tr><td>启用智能连接</td><td>启用“家庭 VPN 服务器”“通过移动网络管理”和“智能连接”，并允许监控通知。智能连接默认关闭。</td></tr><tr><td>回到家中</td><td>路由器确认手机拥有受保护的路由后，家庭 VPN 会暂停。如果无法确认，手机 VPN 会保持连接。</td></tr><tr><td>切换到移动数据</td><td>离开家庭 Wi-Fi 后，同一配置可能在 90 秒内重新连接。手动操作或更换配置会取消自动切换。</td></tr></tbody></table></div><p>智能连接检查要求手机已登记 VPN 规则并绑定 MAC 地址，且路由器的出站隧道正在运行。请在已配对路由器中使用“导入到手机”；普通二维码导入不会建立这种可信关联。</p>\n    <aside class=\"note\"><strong>撤销访问权限。</strong>在路由器上删除入站 VPN 客户端。解除配对只会禁用管理权限。二维码和连接链接包含客户端的访问凭据。</aside><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/ARCHITECTURE.md\" target=\"_blank\" rel=\"noopener noreferrer\">入站服务器与访问权限</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">应用帮助</a></p>"
+    },
+    {
+      "id": "updates",
+      "nav": "更新与检查",
+      "title": "更新与运行检查",
+      "intro": "在自己的设备上检查连接、路由和重启后的恢复情况。",
+      "html": "<h3>更新已安装的软件包</h3>\n    <p>在网页面板中打开<strong>“设置 → FoxHole 更新”</strong>，或使用已配对应用中的软件包更新功能。系统会检查签名目录及所选软件包集合的兼容性。更新涵盖 FoxHole 组件和已安装模块；新协议需通过网页面板单独添加。</p>\n    <p>配置和配对关系会保留。更新正在使用的协议可能使 VPN 重新连接。精简安装程序用于首次安装。缺少更新器的旧安装需要按照项目文档执行经过验证的迁移。</p>\n    <aside class=\"note\"><strong>检查自动更新设置。</strong>新安装在设置所有者 PIN 后会启用自动更新，除非你将其关闭。安装器选项<code>--no-auto-update</code>会使自动更新保持关闭。之后可在面板中更改。启用后，路由器每天检查并安装经过验证的 FoxHole 软件包。</aside>\n    <h3>设置完成后的检查</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">检查项目</th><th scope=\"col\">如何判断结果</th></tr></thead><tbody><tr><td>VPN 路由</td><td>关闭测试设备自身的 VPN。访问按规则应经过隧道的公网 IP 查询网站，并将出口地址与 VPN 服务商连接的地址进行比较。</td></tr><tr><td>直连例外</td><td>在设为 Direct 的设备上重复检查。对于域名规则，确认设备使用路由器的 DNS。除了公网 IP，还应测试实际服务。</td></tr><tr><td>路由器重启</td><td>检查配置和规则是否保留、模块是否恢复、连接是否正常。使用 RAM 存储时，需要重新获取经过验证的组件。</td></tr><tr><td>“测试”按钮</td><td>检查配置格式和网络可达性。对于 UDP，主机可达不代表 VPN 能正常工作，也不代表密码正确。</td></tr></tbody></table></div><p>如果结果与预期不同，请查看<a href=\"#troubleshooting\">故障诊断与访问恢复</a>。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/UPDATES.md\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole 更新</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">发布目录</a></p>"
+    },
+    {
+      "id": "troubleshooting",
+      "nav": "故障诊断",
+      "title": "故障诊断与访问恢复",
+      "intro": "从 VPN 状态、本地连接和网页面板日志开始检查。",
+      "html": "<h3>连接中断时</h3>\n    <p>在 VPN 启动期间或发生意外故障后，分配给该隧道的流量会被阻止。明确设为 Direct 的设备规则仍是例外；网站和国家/地区例外在紧急阻断期间不生效。手动停止后，如果启用了相应开关，阻断仍会保持。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">情况</th><th scope=\"col\">检查内容</th></tr></thead><tbody><tr><td>找不到路由器</td><td>检查家庭 Wi-Fi、网关的私有地址和本地网络权限。首次配对时关闭手机 VPN。</td></tr><tr><td>配置无法连接</td><td>检查所需协议模块、服务器地址和端口，以及配置中的凭据。打开网页面板日志，查看最新事件。</td></tr><tr><td>网站使用了错误的路由</td><td>检查规则作用范围、设备规则，以及网站和国家/地区规则的优先级。检查路由器 DNS，并在目标设备上重新发起请求。</td></tr><tr><td>无法从外部访问家庭 VPN</td><td>检查 WAN 公网 IPv4 地址、配置中的入站 UDP 端口，以及服务器组件状态。通过移动数据测试。</td></tr><tr><td>智能连接没有切换 VPN</td><td>检查是否使用从已配对路由器导入的可信配置、是否启用智能连接设置、监控通知，以及手机经路由器 VPN 的路由是否已确认。</td></tr></tbody></table></div><aside class=\"note\"><strong>路由器 PIN 与证书。</strong>修改 PIN 会清除配对关系，但保留 VPN 配置和设置。如果证书变化，请先弄清原因，再明确执行重新配对。不应静默接受新证书。</aside>\n    <p><strong>管理权限与入站 VPN 是独立的访问方式。</strong>解除配对会禁用手机管理。要撤销远程 VPN 访问，请删除相应的入站 VPN 客户端。仅与信任的人和设备分享配置凭据和订阅链接。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">路由器文档</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">应用帮助</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/ARCHITECTURE.md\" target=\"_blank\" rel=\"noopener noreferrer\">访问架构</a></p>"
+    },
+    {
+      "id": "verification",
+      "nav": "验证签名",
+      "title": "安装前验证签名",
+      "intro": "在 macOS 或 Linux 的 sh 中执行。需要 curl、GnuPG（gpg）和 shasum。",
+      "html": "<p>此代码块只解析一次已发布的版本，检查固定的签名密钥，并验证校验和文件的签名。所有输出参数均对应同一版本。这里只下载和验证数据；安装操作需在路由器上单独执行。</p><pre><code class=\"language-sh\">(\n  set -eu\n  fh_project=foxhole-team/foxhole-openwrt-client\n  fh_repo=&quot;https://github.com/$fh_project&quot;\n  fh_page=$(curl -fsSL -o /dev/null -w &#x27;%{url_effective}&#x27; \\\n    &quot;$fh_repo/releases/latest&quot;)\n  case &quot;$fh_page&quot; in\n    &quot;$fh_repo&quot;/releases/tag/*) ;; *) exit 1 ;;\n  esac\n  fh_tag=${fh_page##*/}\n  case &quot;$fh_tag&quot; in &#x27;&#x27;|*[!A-Za-z0-9._-]*) exit 1 ;; esac\n  fh_url=&quot;$fh_repo/releases/download/$fh_tag&quot;\n  fh_tmp=$(mktemp -d)\n  trap &#x27;rm -rf &quot;$fh_tmp&quot;&#x27; EXIT\n  cd &quot;$fh_tmp&quot;\n  umask 077\n  mkdir keys\n  fh_raw=&quot;https://raw.githubusercontent.com/$fh_project/$fh_tag&quot;\n  curl -fsSLo key.asc &quot;$fh_raw/config/release-signers.asc&quot;\n  fh_key=dd3b679990b46da7ddcf6d8be248cfd031b35b88e094ce67fcc5090d9d496c58\n  printf &#x27;%s  key.asc\\n&#x27; &quot;$fh_key&quot; | shasum -a 256 -c -\n  for fh_f in SHA256SUMS SHA256SUMS.asc; do\n    curl -fsSLo &quot;$fh_f&quot; &quot;$fh_url/$fh_f&quot;\n  done\n  gpg --no-options --homedir &quot;$PWD/keys&quot; --batch \\\n    --dearmor -o signer.gpg key.asc\n  gpg --no-options --homedir &quot;$PWD/keys&quot; --batch \\\n    --no-default-keyring --keyring &quot;$PWD/signer.gpg&quot; \\\n    --verify SHA256SUMS.asc SHA256SUMS\n  fh_installer=$(awk &#x27;$2==&quot;install.sh&quot;{print $1}&#x27; SHA256SUMS)\n  case &quot;$fh_installer&quot; in &#x27;&#x27;|*[!0-9a-f]*) exit 1 ;; esac\n  [ &quot;${#fh_installer}&quot; -eq 64 ]\n  fh_manifest=$(shasum -a 256 SHA256SUMS | awk &#x27;{print $1}&#x27;)\n  printf &#x27;release_tag=%s\\ninstaller_sha256=%s\\nmanifest_sha256=%s\\n&#x27; \\\n    &quot;$fh_tag&quot; &quot;$fh_installer&quot; &quot;$fh_manifest&quot;\n)</code></pre><h3>将最后三行复制到路由器</h3>\n    <p>将<code>release_tag=…</code>、<code>installer_sha256=…</code>和<code>manifest_sha256=…</code>完整复制到 SSH 会话中，然后返回<a href=\"#install\">OpenWrt 软件包安装</a>。无需在命令中写死版本号。</p>\n    <aside class=\"note\"><strong>验证必须成功。</strong>如果密钥或签名验证失败，请停止操作。如果项目已正式更换签名密钥，请先通过项目资料核实新的可信值。</aside><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">官方发布</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/config/release-signers.asc\" target=\"_blank\" rel=\"noopener noreferrer\">签名密钥</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">安装指南</a></p>"
+    }
+  ],
+  "ui": {
+    "brandGuide": "GUIDE",
+    "skip": "跳转到指南",
+    "siteControls": "网站设置",
+    "search": "搜索指南",
+    "chooseTheme": "选择主题",
+    "chooseLanguage": "选择语言",
+    "contents": "目录",
+    "startGuide": "开始设置",
+    "downloadPdf": "下载 PDF",
+    "platforms": "平台",
+    "guideNavigation": "指南导航",
+    "searchShort": "搜索指南",
+    "offlineGuide": "离线阅读 PDF",
+    "downloadNav": "PDF 指南",
+    "guideLabel": "网络软件的安装与部署",
+    "backToTop": "返回顶部",
+    "download": "下载",
+    "appearance": "外观",
+    "themeDescription": "选择舒适的主题，下次访问时会保留。",
+    "light": "浅色",
+    "dark": "深色",
+    "night": "夜间",
+    "close": "关闭",
+    "searchPlaceholder": "VPN、安装、Steam…",
+    "searchQuery": "搜索内容",
+    "searchHint": "查找设置或打开章节。",
+    "searchEmpty": "未找到结果，请换个关键词。",
+    "results": "找到的章节：",
+    "codeLabel": "终端",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败，请手动选中并复制命令。",
+    "preferencesSession": "此设置仅在当前浏览器会话中生效。",
+    "missingContent": "无法加载指南，可在下方下载 PDF。",
+    "zoom": "放大图片：",
+    "sectionLink": "本节链接",
+    "tableLabel": "设置表格",
+    "heroEyebrow": "FOXHOLE 生态系统指南",
+    "heroLine1": "你的网络。",
+    "heroLine2": "你的规则。",
+    "heroDescription": "在手机和路由器上设置 VPN，选择家庭网络的路由，通过一个应用或浏览器统一管理。",
+    "footerText": "开源工具，让你的网络由你掌控。",
+    "languageBrand": "FOXHOLE GUIDE",
+    "languageTitle": "选择语言",
+    "languageSubtitle": "选择指南的语言",
+    "logoAlt": "FoxHole",
+    "documentTitle": "FoxHole — 网络设置指南",
+    "metaDescriptionFallback": "FoxHole 指南：Android 和 OpenWrt 上的 VPN、家庭网络路由与家庭 VPN 服务器。",
+    "noScriptTitle": "指南",
+    "noScriptText": "请启用 JavaScript 以使用交互式指南。PDF 可在下方下载。",
+    "previewPdf": "预览 PDF",
+    "settingsTitle": "设置",
+    "saveSettings": "保存"
+  }
+}

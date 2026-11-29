@@ -1,0 +1,45 @@
+name: Website bug
+description: Report a problem with the guide website or PDF downloads.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page or section
+      placeholder: Page URL, section heading, or PDF filename
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Language and theme
+      placeholder: English, dark
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the actual result and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: List the steps needed to see the problem.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone, Chrome on Android, Firefox on Windows
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or additional details
+      description: Attach a screenshot if it helps explain the problem.

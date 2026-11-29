@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: FoxHole VPN app issues
+    url: https://github.com/foxhole-team/foxhole-vpn/issues
+    about: Report problems with the FoxHole VPN Android app.
+  - name: FoxHole Guard app issues
+    url: https://github.com/foxhole-team/foxhole-guard/issues
+    about: Report problems with the FoxHole Guard Android app.
+  - name: FoxHole OpenWrt issues
+    url: https://github.com/foxhole-team/foxhole-openwrt-client/issues
+    about: Report problems with the router client.

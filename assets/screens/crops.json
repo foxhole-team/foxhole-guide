@@ -1,0 +1,322 @@
+{
+  "en-vpn-main": {
+    "source": "Screenshot_20261129-153810.png",
+    "crop": [
+      0,
+      95,
+      945,
+      1770
+    ],
+    "width": 945,
+    "height": 1675
+  },
+  "ru-vpn-main": {
+    "source": "Screenshot_20261129-153831.png",
+    "crop": [
+      0,
+      95,
+      945,
+      1770
+    ],
+    "width": 945,
+    "height": 1675
+  },
+  "ru-guard-main": {
+    "source": "Screenshot_20261129-153859.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "ru-vpn-router": {
+    "source": "Screenshot_20261129-153921.png",
+    "crop": [
+      0,
+      834,
+      945,
+      2005
+    ],
+    "width": 945,
+    "height": 1171,
+    "top_corner_radius": 54
+  },
+  "en-vpn-router": {
+    "source": "Screenshot_20261129-154202.png",
+    "crop": [
+      0,
+      834,
+      945,
+      2005
+    ],
+    "width": 945,
+    "height": 1171,
+    "top_corner_radius": 54
+  },
+  "ru-guard-router": {
+    "source": "Screenshot_20261129-154216.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "en-guard-router": {
+    "source": "Screenshot_20261129-154230.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "en-guard-main": {
+    "source": "Screenshot_20261129-154239.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "en-vpn-main-light": {
+    "source": "Screenshot_20261129-173321.png",
+    "crop": [
+      0,
+      95,
+      945,
+      1770
+    ],
+    "width": 945,
+    "height": 1675
+  },
+  "en-vpn-router-light": {
+    "source": "Screenshot_20261129-173331.png",
+    "crop": [
+      0,
+      834,
+      945,
+      2005
+    ],
+    "width": 945,
+    "height": 1171,
+    "top_corner_radius": 54
+  },
+  "ru-vpn-main-light": {
+    "source": "Screenshot_20261129-173348.png",
+    "crop": [
+      0,
+      95,
+      945,
+      1770
+    ],
+    "width": 945,
+    "height": 1675
+  },
+  "ru-vpn-router-light": {
+    "source": "Screenshot_20261129-173354.png",
+    "crop": [
+      0,
+      834,
+      945,
+      2005
+    ],
+    "width": 945,
+    "height": 1171,
+    "top_corner_radius": 54
+  },
+  "ru-guard-main-light": {
+    "source": "Screenshot_20261129-173506.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "ru-guard-router-light": {
+    "source": "Screenshot_20261129-173519.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "en-guard-router-light": {
+    "source": "Screenshot_20261129-173535.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "en-guard-main-light": {
+    "source": "Screenshot_20261129-173546.png",
+    "crop": [
+      0,
+      80,
+      945,
+      2010
+    ],
+    "width": 945,
+    "height": 1930
+  },
+  "en-dashboard-night": {
+    "source": "Screenshot 2026-11-29 at 14.30.27.png",
+    "crop": [
+      400,
+      150,
+      1648,
+      1190
+    ],
+    "width": 1248,
+    "height": 1040
+  },
+  "en-dashboard-dark": {
+    "source": "Screenshot 2026-11-29 at 14.30.52.png",
+    "crop": [
+      400,
+      150,
+      1648,
+      1190
+    ],
+    "width": 1248,
+    "height": 1040
+  },
+  "en-dashboard-light": {
+    "source": "Screenshot 2026-11-29 at 14.31.14.png",
+    "crop": [
+      400,
+      150,
+      1648,
+      1190
+    ],
+    "width": 1248,
+    "height": 1040
+  },
+  "ru-dashboard-light": {
+    "source": "Screenshot 2026-11-29 at 14.31.40.png",
+    "crop": [
+      400,
+      150,
+      1648,
+      1190
+    ],
+    "width": 1248,
+    "height": 1040
+  },
+  "ru-dashboard-dark": {
+    "source": "Screenshot 2026-11-29 at 14.32.02.png",
+    "crop": [
+      400,
+      150,
+      1648,
+      1190
+    ],
+    "width": 1248,
+    "height": 1040
+  },
+  "ru-dashboard-night": {
+    "source": "Screenshot 2026-11-29 at 14.32.26.png",
+    "crop": [
+      400,
+      150,
+      1648,
+      1190
+    ],
+    "width": 1248,
+    "height": 1040
+  },
+  "en-vpn-router-full-dark": {
+    "source": "Screenshot_20261129-154202.png",
+    "crop": [
+      0,
+      0,
+      945,
+      2048
+    ],
+    "width": 945,
+    "height": 2048,
+    "source_sha256": "22914ff2c9c125a9b28d15280006f45e5a0c50bbfcfdc490967b0064ecc34ff9"
+  },
+  "ru-vpn-router-full-dark": {
+    "source": "Screenshot_20261129-153921.png",
+    "crop": [
+      0,
+      0,
+      945,
+      2048
+    ],
+    "width": 945,
+    "height": 2048,
+    "source_sha256": "413216a7a19ec975782ca6aa291002caded0467f82ac77819ae5314192fc8bac"
+  },
+  "en-vpn-router-full-light": {
+    "source": "Screenshot_20261129-173331.png",
+    "crop": [
+      0,
+      0,
+      945,
+      2048
+    ],
+    "width": 945,
+    "height": 2048,
+    "source_sha256": "f06b80c6d74ba26df6fc7c558baf7cbf924b8019c7584264e367b1ff7e826116"
+  },
+  "ru-vpn-router-full-light": {
+    "source": "Screenshot_20261129-173354.png",
+    "crop": [
+      0,
+      0,
+      945,
+      2048
+    ],
+    "width": 945,
+    "height": 2048,
+    "source_sha256": "f18cc318d78b19098ce689516f58b09b3f007f408a1c40371c63df226b2af19c"
+  },
+  "en-vpn-router-full-night": {
+    "source": "https://github.com/foxhole-team/foxhole-vpn/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png",
+    "crop": [
+      0,
+      0,
+      856,
+      1800
+    ],
+    "width": 856,
+    "height": 1800,
+    "source_sha256": "049f9f7c8b9646fb0975615c29fdbe864fb6e770dc5b7719f38ff8cec7c26f98",
+    "git_blob_sha": "04f462b736336dfcbf097bc204d428f1962f71e1"
+  },
+  "ru-vpn-router-full-night": {
+    "source": "https://github.com/foxhole-team/foxhole-vpn/blob/main/fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_openwrt.png",
+    "crop": [
+      0,
+      0,
+      856,
+      1800
+    ],
+    "width": 856,
+    "height": 1800,
+    "source_sha256": "44cae953f0a22aae407e048a222658f0ccbd14e7b1b03096be95fe5d0c99da9e",
+    "git_blob_sha": "eac2368016306cc177674e2daa22e59818e639df"
+  }
+}

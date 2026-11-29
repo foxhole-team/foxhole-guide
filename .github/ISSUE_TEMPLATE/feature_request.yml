@@ -1,0 +1,24 @@
+name: Guide improvement
+description: Suggest an improvement to the guide website or PDFs.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to improve?
+      description: Describe the task or problem you want the guide to help with.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Explain how the website or PDF should work.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples or references
+      description: Add sketches, screenshots, or links if useful.

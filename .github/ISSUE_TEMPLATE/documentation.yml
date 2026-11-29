@@ -1,0 +1,29 @@
+name: Documentation correction
+description: Report incorrect, missing, or unclear instructions.
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page, section, or PDF page
+      placeholder: Include the language and a link or filename.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What needs to change?
+      description: Quote the affected text and explain the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Suggested correction
+      description: Add replacement text or the missing steps, if you have them.
+  - type: textarea
+    id: references
+    attributes:
+      label: Supporting references
+      description: Link to relevant project documentation, code, or screenshots.
