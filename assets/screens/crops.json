@@ -1,25 +1,27 @@
 {
   "en-vpn-main": {
-    "source": "Screenshot_20261129-153810.png",
+    "source": "3.png",
     "crop": [
-      0,
-      95,
-      945,
-      1770
+      24,
+      136,
+      1415,
+      3061
     ],
-    "width": 945,
-    "height": 1675
+    "width": 1391,
+    "height": 2925,
+    "source_sha256": "0a499d3dd38d31c205bf7e6eac55e113e878f6496db0505f604e6a1205647074"
   },
   "ru-vpn-main": {
-    "source": "Screenshot_20261129-153831.png",
+    "source": "4.png",
     "crop": [
-      0,
-      95,
-      945,
-      1770
+      24,
+      136,
+      1415,
+      3061
     ],
-    "width": 945,
-    "height": 1675
+    "width": 1391,
+    "height": 2925,
+    "source_sha256": "3917071a78ca0675dcd007a20526673f1f4a46674fcf031794e7631c330612c2"
   },
   "ru-guard-main": {
     "source": "Screenshot_20261129-153859.png",
@@ -90,15 +92,16 @@
     "height": 1930
   },
   "en-vpn-main-light": {
-    "source": "Screenshot_20261129-173321.png",
+    "source": "1.png",
     "crop": [
-      0,
-      95,
-      945,
-      1770
+      24,
+      136,
+      1415,
+      3061
     ],
-    "width": 945,
-    "height": 1675
+    "width": 1391,
+    "height": 2925,
+    "source_sha256": "a515b97ed044afdc1a55db63bb9439ce0052b47c20a24e20020e0665f1ca252c"
   },
   "en-vpn-router-light": {
     "source": "Screenshot_20261129-173331.png",
@@ -113,15 +116,16 @@
     "top_corner_radius": 54
   },
   "ru-vpn-main-light": {
-    "source": "Screenshot_20261129-173348.png",
+    "source": "2.png",
     "crop": [
-      0,
-      95,
-      945,
-      1770
+      24,
+      136,
+      1415,
+      3061
     ],
-    "width": 945,
-    "height": 1675
+    "width": 1391,
+    "height": 2925,
+    "source_sha256": "2681ed930f77779f1acc0b635c34d15d1b87d7a1a2d3a5e3132b40d887157cf5"
   },
   "ru-vpn-router-light": {
     "source": "Screenshot_20261129-173354.png",
@@ -318,5 +322,31 @@
     "height": 1800,
     "source_sha256": "44cae953f0a22aae407e048a222658f0ccbd14e7b1b03096be95fe5d0c99da9e",
     "git_blob_sha": "eac2368016306cc177674e2daa22e59818e639df"
+  },
+  "en-vpn-main-night": {
+    "source": "https://github.com/foxhole-team/foxhole-vpn/blob/dadfcf60ac0522293eb5891ccda006f42cb139d4/fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png",
+    "crop": [
+      0,
+      0,
+      856,
+      1800
+    ],
+    "width": 856,
+    "height": 1800,
+    "source_sha256": "78d9b1246c8d2981ddfa33dd6ed0078ea131262bce2dfed647cae696e35822e4",
+    "git_blob_sha": "feabb49fff2a01f87779f969aca847f4751e1de9"
+  },
+  "ru-vpn-main-night": {
+    "source": "https://github.com/foxhole-team/foxhole-vpn/blob/dadfcf60ac0522293eb5891ccda006f42cb139d4/fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png",
+    "crop": [
+      0,
+      0,
+      856,
+      1800
+    ],
+    "width": 856,
+    "height": 1800,
+    "source_sha256": "d67d8ba292325dd3b5e9f92899cf81ca51bfd615ced8bd18f144d9821ea95c38",
+    "git_blob_sha": "85814e819e5d6347d304246390117c5193b9b2f7"
   }
 }

@@ -16,14 +16,17 @@ Primary project sources:
 - [FoxHole Core](https://github.com/foxhole-team/foxhole-core)
 - [FoxHole DB](https://github.com/foxhole-team/foxhole-db)
 
-`assets/screens/` contains 28 screenshot SVGs: Russian and English views of VPN and Guard, the OpenWrt web dashboard, and six complete VPN screenshots with the router panel open. Each SVG embeds an original PNG; the interface has not been redrawn. Cropped views use matching viewports across languages and themes. The six `vpn-router-full` views preserve the entire original image without cropping, stretching or resizing: dark/light captures are 945×2048 and night captures are 856×1800. Viewports, original filenames, source URLs and full-image hashes are recorded in `assets/screens/crops.json`.
+`assets/screens/` contains 30 screenshot SVGs covering Russian and English views of VPN and Guard and the OpenWrt web dashboard. Each SVG embeds its original PNG. The six `vpn-router-full` views retain the full capture at 945×2048 in dark and light themes and 856×1800 in night. The dark and light VPN main screenshots supplied by the project author use a shared 1391×2925 viewport that excludes the Android system bars. The night VPN main screenshots use the full 856×1800 store images. All six VPN main views have the same aspect ratio. Viewports, source files and hashes are recorded in `assets/screens/crops.json`.
 
-The dark and light complete router screenshots were supplied by the project author. The night originals come from the project's Android store screenshots:
+The dark and light complete router screenshots were supplied by the project author. The night originals come from the project's Android store screenshots.
+
+- [English night main screenshot](https://github.com/foxhole-team/foxhole-vpn/blob/dadfcf60ac0522293eb5891ccda006f42cb139d4/fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png)
+- [Russian night main screenshot](https://github.com/foxhole-team/foxhole-vpn/blob/dadfcf60ac0522293eb5891ccda006f42cb139d4/fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png)
 
 - [English night router screenshot](https://github.com/foxhole-team/foxhole-vpn/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png)
 - [Russian night router screenshot](https://github.com/foxhole-team/foxhole-vpn/blob/main/fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_openwrt.png)
 
-Their exact Git blob and SHA256 hashes are recorded alongside the assets. Russian content uses Russian screenshots; other translations use English screenshots. Captions and image descriptions are translated separately. The night dashboard and complete VPN router screen use their own night captures; other night mobile views show the dark captures in grayscale.
+Their exact Git blob and SHA256 hashes are recorded alongside the assets. Russian content uses Russian screenshots, and other translations use English screenshots. Captions and image descriptions are translated separately. The night dashboard, VPN main and complete VPN router views use their own night captures. Other night mobile views use the dark captures in grayscale.
 
 The colour and monochrome logos are in `assets/images/`, alongside site icons and a social-preview card composed from the project's branding and application screenshot. The 24 manuals in `downloads/` cover eight languages and the dark, light and night themes. Their preview covers are in `assets/previews/`.
 

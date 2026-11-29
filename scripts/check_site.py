@@ -220,7 +220,8 @@ def validate_zip(path: Path, root: Path, errors: list[str]) -> int:
 def screen_path(locale: str, theme: str, role: str) -> str:
     """Mirror the website's local, theme-specific screenshot selection."""
     screen_locale = 'ru' if locale == 'ru' else 'en'
-    ending = f'-{theme}' if role in ('dashboard', 'vpn-router-full') else '-light' if theme == 'light' else ''
+    theme_suffix = role in ('dashboard', 'vpn-router-full') or (role == 'vpn-main' and theme == 'night')
+    ending = f'-{theme}' if theme_suffix else '-light' if theme == 'light' else ''
     return f'assets/screens/{screen_locale}-{role}{ending}.svg'
 
 
@@ -237,7 +238,7 @@ def validate_screens(root: Path, expected: set[str], errors: list[str]) -> dict:
         return {}
     expected_names = {Path(name).stem for name in expected}
     if set(crops) != expected_names:
-        errors.append('assets/screens/crops.json: entries must match the 28 supplied screenshot SVGs')
+        errors.append('assets/screens/crops.json: entries must match the expected screenshot SVGs')
     common_crops: dict[str, tuple] = {}
     for name in sorted(expected):
         file = root / name
@@ -280,6 +281,24 @@ def validate_screens(root: Path, expected: set[str], errors: list[str]) -> dict:
                 raise ValueError('Embedded screenshot has been stretched or resized')
             role = next(role for role in sorted(SCREEN_ROLES, key=len, reverse=True) if f'-{role}' in file.stem)
             comparison_key = role
+            if role == 'vpn-main':
+                if width * 1800 != height * 856:
+                    raise ValueError('VPN main screenshots must share the same aspect ratio')
+                if crop.get('source_sha256') != hashlib.sha256(png).hexdigest():
+                    raise ValueError('VPN main screenshot differs from the original source')
+                if file.stem.endswith('-night'):
+                    comparison_key += '-night'
+                    if rect != [0, 0, 856, 1800] or (source_width, source_height) != (856, 1800):
+                        raise ValueError('The night VPN main screenshot must retain the complete GitHub image')
+                    image_locale = 'ru-RU' if file.stem.startswith('ru-') else 'en-US'
+                    source_url = ('https://github.com/foxhole-team/foxhole-vpn/blob/'
+                                  'dadfcf60ac0522293eb5891ccda006f42cb139d4/'
+                                  f'fastlane/metadata/android/{image_locale}/images/phoneScreenshots/00_main.png')
+                    blob_hash = hashlib.sha1(b'blob ' + str(len(png)).encode('ascii') + b'\0' + png).hexdigest()
+                    if crop.get('source') != source_url or crop.get('git_blob_sha') != blob_hash:
+                        raise ValueError('VPN main screenshot does not match the recorded GitHub source')
+                elif rect != [24, 136, 1415, 3061] or (source_width, source_height) != (1440, 3120):
+                    raise ValueError('VPN main crop must retain the app UI and remove the Android bars')
             if role == 'vpn-router-full':
                 if rect != [0, 0, source_width, source_height]:
                     raise ValueError('The overview router screenshot must retain its entire original image')
@@ -708,7 +727,7 @@ def main() -> int:
     ui_count = len(locales['ru']['ui'])
     print(f'PASS: {len(locales)} locales, {ui_count} shared UI keys, {len(SECTION_IDS)} sections per locale, identical commands.')
     print(f'PASS: content JSON matches the browser bundle; {reference_count} local references exist.')
-    print('PASS: 24 PDF downloads and matching hashes, 24 WebP previews, 28 screenshot SVGs and local font licences.')
+    print(f'PASS: 24 PDF downloads and matching hashes, 24 WebP previews, {len(crops)} screenshot SVGs and local font licences.')
     print('PASS: 144 language/theme/screen selections resolve; crops and full-image source hashes match.')
     print('PASS: startup settings, preference dropdowns, relative web manifest, icons and canonical/social preview metadata.')
     print('PASS: only required site/source/support files; no private/tool entries or recognizable credentials (checkout .git ignored).')

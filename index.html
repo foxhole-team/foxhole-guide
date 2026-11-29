@@ -114,7 +114,11 @@
         <span class="brand-mark"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="42" height="42"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="42" height="42"></span>
         <span class="brand-word">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></span>
       </a>
-      <nav class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
+      <button type="button" class="mobile-header-toggle" aria-controls="header-actions" aria-expanded="false" aria-label="Настройки сайта" data-i18n-aria="siteControls">
+        <svg class="mobile-header-outline" viewBox="0 0 52 52" aria-hidden="true"><rect x=".75" y=".75" width="50.5" height="50.5" rx="13" pathLength="1"/></svg>
+        <svg class="mobile-header-lines" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10m-10 3h10m-10 3h10" pathLength="1"/></svg>
+      </button>
+      <nav id="header-actions" class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
         <button type="button" class="icon-button search-trigger" data-open="search-dialog" aria-label="Поиск по руководству" data-i18n-aria="search"><svg aria-hidden="true"><use href="#icon-search"/></svg></button>
         <div class="preference-control">
           <button type="button" id="appearance-button" class="preference-trigger theme-trigger" data-dropdown="appearance-menu" aria-haspopup="menu" aria-controls="appearance-menu" aria-expanded="false" aria-label="Выбрать тему" data-i18n-aria="chooseTheme"><svg aria-hidden="true"><use id="current-theme-icon" href="#icon-moon"/></svg><span id="current-theme-name" class="preference-current-name">Тёмная</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
@@ -159,7 +163,7 @@
           <div class="planet-orbit orbit-middle"><span class="orbiting-planet planet-amber"><span class="planet-body"><span class="planet-surface"></span></span><span class="planet-shading"></span></span></div>
           <div class="planet-orbit orbit-outer"><span class="orbiting-planet planet-saturn"><span class="planet-ring planet-ring-back"></span><span class="planet-body"><span class="planet-surface"></span></span><span class="planet-shading"></span><span class="planet-ring planet-ring-front"></span></span></div>
         </div>
-        <div class="phone-preview"><img id="hero-phone" data-screen="vpn-main" src="assets/screens/ru-vpn-main.svg" alt="" width="945" height="1675" fetchpriority="high"></div>
+        <div class="phone-preview"><img id="hero-phone" data-screen="vpn-main" src="assets/screens/ru-vpn-main.svg" alt="" width="1391" height="2925" fetchpriority="high"></div>
         <div class="hero-brand-tile"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="88" height="88"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="88" height="88"><span>FOXHOLE<br><b>NETWORK</b></span></div>
         <div class="hero-caption"><svg><use href="#icon-router"/></svg><span>OpenWrt</span><span class="caption-separator">/</span><svg><use href="#icon-phone"/></svg><span>Android</span></div>
       </div>
