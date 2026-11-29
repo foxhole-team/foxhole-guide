@@ -48,7 +48,12 @@ html:lang(ar) .section-intro,html:lang(ar) .guide-section p,html:lang(ar) .guide
 .language-options strong[lang=ar]{font-family:NotoArabic,sans-serif}.language-options strong[lang=ja]{font-family:NotoJP,sans-serif}.language-options strong[lang=zh-CN]{font-family:NotoSC,sans-serif}
 .language-options .language-code{font:500 .6875rem JetBrains,monospace;min-width:30px;width:30px;height:30px;border-radius:7px}
 .language-options button>svg{margin-left:auto;width:16px;height:16px}
-#guide-content{container-type:inline-size;--screens-gallery-gap:22px}
+#guide-content{
+  container-type:inline-size;
+  --screens-gallery-gap:22px;
+  --screens-gallery-card-width:245px;
+  --vpn-screenshot-height:calc(min(var(--screens-gallery-card-width), (100cqw - var(--screens-gallery-gap)) / 2) * 1800 / 856);
+}
 .screens-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;justify-items:center;gap:var(--screens-gallery-gap);margin:28px 0 32px}
 .guide-section .screens-gallery figure{margin:0;min-width:0;max-width:100%}.screens-gallery .image-button{width:100%}.guide-section .screens-gallery img{--image-max-height:510px;max-height:510px;max-width:100%;margin-inline:auto}.screens-gallery figcaption{font-family:JetBrains,monospace}
 .pdf-single{width:100%;max-width:370px;margin:0 auto;display:flex;flex-direction:column;gap:18px;padding:24px;border:1px solid var(--border);border-radius:22px;background:var(--surface)}
@@ -268,16 +273,17 @@ dialog.is-closing::backdrop{animation:backdrop-disappear var(--overlay-exit-dura
   .mobile-reader-tools.visible{transform:translateX(-50%) translateY(0);transition-delay:0s}
 }
 
-/* All four app screens share one width; no stretching or extra cropping. */
 .screens-gallery{align-items:stretch;row-gap:30px}
 .guide-section .screens-gallery figure{
-  display:flex;flex-direction:column;align-items:center;width:min(100%,245px);height:100%;
+  display:flex;flex-direction:column;align-items:center;width:min(100%,var(--screens-gallery-card-width));height:100%;
 }
 .screens-gallery .image-button{width:100%;margin:0 auto;flex-shrink:0}
 .guide-section .screens-gallery img{display:block;width:100%;height:auto;max-height:none;max-width:100%;object-fit:contain}
-.guide-section figure img[data-screen="vpn-main"]{
-  width:min(245px,calc((100cqw - var(--screens-gallery-gap)) / 2));height:auto;max-height:none;
+.guide-section figure img[data-screen="vpn-main"],
+.guide-section .screens-gallery img[data-screen="vpn-router-full"]{
+  width:calc(var(--vpn-screenshot-height) * var(--image-ratio));height:var(--vpn-screenshot-height);max-height:none;
 }
+.screens-gallery .image-button:has(>img[data-screen="vpn-router-full"]){width:fit-content;max-width:100%}
 .guide-section .screens-gallery figure figcaption{margin-top:auto;padding-top:13px;margin-bottom:0}
 
 .mobile-header-toggle{display:none}
