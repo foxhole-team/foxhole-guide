@@ -206,7 +206,7 @@
       const src=`assets/screens/${imageLanguage}-${role}${suffix}.svg`;
       if(img.getAttribute('src')!==src)img.src=src;
       if(role==='vpn-main' || role==='vpn-router-full'){
-        const [width,height]=theme==='night'?[856,1800]:role==='vpn-main'?[1391,2925]:[945,2048];
+        const [width,height]=theme==='night'?[856,1800]:role==='vpn-main'?[1391,2925]:[894,1880];
         img.width=width;img.height=height;
         if(role==='vpn-router-full')img.style.setProperty('--image-ratio',String(width/height));
       }

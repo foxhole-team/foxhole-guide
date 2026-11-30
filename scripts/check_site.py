@@ -300,10 +300,12 @@ def validate_screens(root: Path, expected: set[str], errors: list[str]) -> dict:
                 elif rect != [24, 136, 1415, 3061] or (source_width, source_height) != (1440, 3120):
                     raise ValueError('VPN main crop must retain the app UI and remove the Android bars')
             if role == 'vpn-router-full':
-                if rect != [0, 0, source_width, source_height]:
-                    raise ValueError('The overview router screenshot must retain its entire original image')
+                night = file.stem.endswith('-night')
+                expected_crop = [0, 0, 856, 1800] if night else [25, 107, 919, 1987]
+                if rect != expected_crop:
+                    raise ValueError('The overview router screenshot crop must exclude the Android bars')
                 comparison_key += '-' + file.stem.rsplit('-', 1)[-1]
-                expected_size = (856, 1800) if file.stem.endswith('-night') else (945, 2048)
+                expected_size = (856, 1800) if night else (945, 2048)
                 if (source_width, source_height) != expected_size:
                     raise ValueError(f'Unexpected full screenshot size: expected {expected_size}')
                 if crop.get('source_sha256') != hashlib.sha256(png).hexdigest():

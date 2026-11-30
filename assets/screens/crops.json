@@ -252,49 +252,49 @@
   "en-vpn-router-full-dark": {
     "source": "Screenshot_20261129-154202.png",
     "crop": [
-      0,
-      0,
-      945,
-      2048
+      25,
+      107,
+      919,
+      1987
     ],
-    "width": 945,
-    "height": 2048,
+    "width": 894,
+    "height": 1880,
     "source_sha256": "22914ff2c9c125a9b28d15280006f45e5a0c50bbfcfdc490967b0064ecc34ff9"
   },
   "ru-vpn-router-full-dark": {
     "source": "Screenshot_20261129-153921.png",
     "crop": [
-      0,
-      0,
-      945,
-      2048
+      25,
+      107,
+      919,
+      1987
     ],
-    "width": 945,
-    "height": 2048,
+    "width": 894,
+    "height": 1880,
     "source_sha256": "413216a7a19ec975782ca6aa291002caded0467f82ac77819ae5314192fc8bac"
   },
   "en-vpn-router-full-light": {
     "source": "Screenshot_20261129-173331.png",
     "crop": [
-      0,
-      0,
-      945,
-      2048
+      25,
+      107,
+      919,
+      1987
     ],
-    "width": 945,
-    "height": 2048,
+    "width": 894,
+    "height": 1880,
     "source_sha256": "f06b80c6d74ba26df6fc7c558baf7cbf924b8019c7584264e367b1ff7e826116"
   },
   "ru-vpn-router-full-light": {
     "source": "Screenshot_20261129-173354.png",
     "crop": [
-      0,
-      0,
-      945,
-      2048
+      25,
+      107,
+      919,
+      1987
     ],
-    "width": 945,
-    "height": 2048,
+    "width": 894,
+    "height": 1880,
     "source_sha256": "f18cc318d78b19098ce689516f58b09b3f007f408a1c40371c63df226b2af19c"
   },
   "en-vpn-router-full-night": {
