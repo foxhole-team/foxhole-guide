@@ -49,7 +49,7 @@
   const desktopNavigation = window.matchMedia('(min-width: 901px)');
   const layout = document.documentElement.dataset;
   const compactScrollThreshold = 96;
-  let desktopScrolled = window.scrollY >= compactScrollThreshold;
+  let headerScrolled = window.scrollY >= compactScrollThreshold;
   let scrolledHeaderOverride = null;
   const t = key => STRINGS[language]?.[key] || key;
 
@@ -485,9 +485,8 @@
   function syncHeaderLayout() {
     const desktop=desktopNavigation.matches;
     const sidebarCollapsed=layout.sidebarCollapsed==='true';
-    const collapsed=desktop
-      ? (desktopScrolled ? scrolledHeaderOverride ?? true : layout.desktopHeaderCollapsed==='true')
-      : layout.mobileHeaderCollapsed==='true';
+    const savedCollapsed=(desktop?layout.desktopHeaderCollapsed:layout.mobileHeaderCollapsed)==='true';
+    const collapsed=headerScrolled ? scrolledHeaderOverride ?? true : savedCollapsed;
     if(collapsed && openPreference && headerActions.contains(document.getElementById(openPreference)))closePreference(false,true);
     const focused=document.activeElement;
     if(collapsed && headerActions.contains(focused))headerToggle.focus({preventScroll:true});
@@ -505,9 +504,9 @@
 
   function toggleHeader() {
     const collapsed=layout.headerCollapsed!=='true';
+    if(headerScrolled)scrolledHeaderOverride=collapsed;
     if(desktopNavigation.matches){
-      if(desktopScrolled)scrolledHeaderOverride=collapsed;
-      else saveDesktopHeader(collapsed);
+      if(!headerScrolled)saveDesktopHeader(collapsed);
     }else{
       layout.mobileHeaderCollapsed=String(collapsed);
       safeWrite('fh-guide-header-collapsed',layout.mobileHeaderCollapsed);
@@ -525,14 +524,14 @@
   }
 
   syncHeaderLayout();
-  desktopNavigation.addEventListener('change',()=>{syncHeaderLayout();updateReading();});
+  desktopNavigation.addEventListener('change',()=>{scrolledHeaderOverride=null;syncHeaderLayout();updateReading();});
 
   function updateReading() {
     const scrolled=window.scrollY>=compactScrollThreshold;
-    if(scrolled!==desktopScrolled){
-      desktopScrolled=scrolled;
+    if(scrolled!==headerScrolled){
+      headerScrolled=scrolled;
       scrolledHeaderOverride=null;
-      if(desktopNavigation.matches)syncHeaderLayout();
+      syncHeaderLayout();
     }
     const guide=$('#guide');const downloads=$('#downloads');if(!guide||!downloads)return;
     const start=guide.offsetTop-100;
@@ -639,10 +638,14 @@
   window.addEventListener('storage',event=>{
     if(event.key==='fh-guide-theme'&&validTheme(event.newValue))setTheme(event.newValue,false);
     if(event.key==='fh-guide-lang'&&validLanguage(event.newValue)&&event.newValue!==language)setLanguage(event.newValue,false);
-    if(event.key==='fh-guide-header-collapsed'){layout.mobileHeaderCollapsed=String(event.newValue==='true');syncHeaderLayout();}
+    if(event.key==='fh-guide-header-collapsed'){
+      layout.mobileHeaderCollapsed=String(event.newValue==='true');
+      if(!desktopNavigation.matches)scrolledHeaderOverride=null;
+      syncHeaderLayout();
+    }
     if(event.key==='fh-guide-desktop-header-collapsed'){
       layout.desktopHeaderCollapsed=event.newValue??layout.sidebarCollapsed;
-      scrolledHeaderOverride=null;
+      if(desktopNavigation.matches)scrolledHeaderOverride=null;
       syncHeaderLayout();
     }
     if(event.key==='fh-guide-sidebar-collapsed'){layout.sidebarCollapsed=String(event.newValue==='true');syncHeaderLayout();updateReading();}
