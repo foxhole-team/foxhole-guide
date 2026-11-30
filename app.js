@@ -48,6 +48,9 @@
   const sidebar = $('#guide-sidebar');
   const desktopNavigation = window.matchMedia('(min-width: 901px)');
   const layout = document.documentElement.dataset;
+  const compactScrollThreshold = 96;
+  let desktopScrolled = window.scrollY >= compactScrollThreshold;
+  let scrolledHeaderOverride = null;
   const t = key => STRINGS[language]?.[key] || key;
 
   function toast(message) {
@@ -481,26 +484,42 @@
 
   function syncHeaderLayout() {
     const desktop=desktopNavigation.matches;
-    const collapsed=(desktop?layout.sidebarCollapsed:layout.mobileHeaderCollapsed)==='true';
+    const sidebarCollapsed=layout.sidebarCollapsed==='true';
+    const collapsed=desktop
+      ? (desktopScrolled ? scrolledHeaderOverride ?? true : layout.desktopHeaderCollapsed==='true')
+      : layout.mobileHeaderCollapsed==='true';
     if(collapsed && openPreference && headerActions.contains(document.getElementById(openPreference)))closePreference(false,true);
     const focused=document.activeElement;
-    if(collapsed && (headerActions.contains(focused) || (desktop && (sidebar.contains(focused) || focused===sidebarToggle))))headerToggle.focus({preventScroll:true});
+    if(collapsed && headerActions.contains(focused))headerToggle.focus({preventScroll:true});
+    if(desktop && sidebarCollapsed && sidebar.contains(focused))sidebarToggle.focus({preventScroll:true});
     layout.headerCollapsed=String(collapsed);
     headerActions.inert=collapsed;
-    headerToggle.setAttribute('aria-controls',desktop?'header-actions guide-sidebar':'header-actions');
     headerToggle.setAttribute('aria-expanded',String(!collapsed));
-    sidebarToggle.setAttribute('aria-expanded',String(!collapsed));
+    sidebarToggle.setAttribute('aria-expanded',String(!sidebarCollapsed));
   }
 
-  function toggleNavigation() {
-    const collapsed=String(layout.headerCollapsed!=='true');
+  function saveDesktopHeader(collapsed) {
+    layout.desktopHeaderCollapsed=String(collapsed);
+    safeWrite('fh-guide-desktop-header-collapsed',layout.desktopHeaderCollapsed);
+  }
+
+  function toggleHeader() {
+    const collapsed=layout.headerCollapsed!=='true';
     if(desktopNavigation.matches){
-      layout.sidebarCollapsed=collapsed;
-      safeWrite('fh-guide-sidebar-collapsed',collapsed);
+      if(desktopScrolled)scrolledHeaderOverride=collapsed;
+      else saveDesktopHeader(collapsed);
     }else{
-      layout.mobileHeaderCollapsed=collapsed;
-      safeWrite('fh-guide-header-collapsed',collapsed);
+      layout.mobileHeaderCollapsed=String(collapsed);
+      safeWrite('fh-guide-header-collapsed',layout.mobileHeaderCollapsed);
     }
+    syncHeaderLayout();
+  }
+
+  function toggleSidebar() {
+    layout.sidebarCollapsed=String(layout.sidebarCollapsed!=='true');
+    safeWrite('fh-guide-sidebar-collapsed',layout.sidebarCollapsed);
+    saveDesktopHeader(true);
+    scrolledHeaderOverride=null;
     syncHeaderLayout();
     updateReading();
   }
@@ -509,6 +528,12 @@
   desktopNavigation.addEventListener('change',()=>{syncHeaderLayout();updateReading();});
 
   function updateReading() {
+    const scrolled=window.scrollY>=compactScrollThreshold;
+    if(scrolled!==desktopScrolled){
+      desktopScrolled=scrolled;
+      scrolledHeaderOverride=null;
+      if(desktopNavigation.matches)syncHeaderLayout();
+    }
     const guide=$('#guide');const downloads=$('#downloads');if(!guide||!downloads)return;
     const start=guide.offsetTop-100;
     const end=downloads.offsetTop+downloads.offsetHeight-window.innerHeight;
@@ -553,10 +578,8 @@
   }
 
   document.addEventListener('click',event=>{
-    if(event.target.closest('.header-toggle,.sidebar-toggle')){
-      toggleNavigation();
-      return;
-    }
+    if(event.target.closest('.header-toggle')){toggleHeader();return;}
+    if(event.target.closest('.sidebar-toggle')){toggleSidebar();return;}
     if(event.target.closest('#startup-save')){saveStartup();return;}
     const startupLanguage=event.target.closest('[data-startup-language]');
     if(startupLanguage){closePreference(true);previewStartupLanguage(startupLanguage.dataset.startupLanguage);return;}
@@ -617,6 +640,11 @@
     if(event.key==='fh-guide-theme'&&validTheme(event.newValue))setTheme(event.newValue,false);
     if(event.key==='fh-guide-lang'&&validLanguage(event.newValue)&&event.newValue!==language)setLanguage(event.newValue,false);
     if(event.key==='fh-guide-header-collapsed'){layout.mobileHeaderCollapsed=String(event.newValue==='true');syncHeaderLayout();}
+    if(event.key==='fh-guide-desktop-header-collapsed'){
+      layout.desktopHeaderCollapsed=event.newValue??layout.sidebarCollapsed;
+      scrolledHeaderOverride=null;
+      syncHeaderLayout();
+    }
     if(event.key==='fh-guide-sidebar-collapsed'){layout.sidebarCollapsed=String(event.newValue==='true');syncHeaderLayout();updateReading();}
   });
   window.addEventListener('popstate',()=>{const lang=new URLSearchParams(location.search).get('lang');if(validLanguage(lang)&&lang!==language){language=lang;renderContent();setTheme(theme,false);}if(location.hash)scrollToSection(decodeURIComponent(location.hash.slice(1)),false,false);else window.scrollTo({top:0,behavior:'auto'});});
