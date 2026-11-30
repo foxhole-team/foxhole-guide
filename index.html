@@ -55,9 +55,15 @@
       const browser = [...(navigator.languages || []), navigator.language].map(browserLanguage).find(Boolean);
       const language = supported.includes(requested) ? requested : supported.includes(saved) ? saved : browser || 'en';
       const savedTheme = read('fh-guide-theme');
+      document.documentElement.dataset.sidebarCollapsed = read('fh-guide-sidebar-collapsed') === 'true';
+      document.documentElement.dataset.headerCollapsed = read('fh-guide-header-collapsed') === 'true';
       document.documentElement.lang = language;
       document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
       document.documentElement.dataset.theme = ['light','dark','night'].includes(savedTheme) ? savedTheme : 'dark';
+      if (supported.includes(saved) && ['light','dark','night'].includes(savedTheme)) {
+        document.documentElement.dataset.startup = 'ready';
+        return;
+      }
       window.__fhBootStarted = performance.now();
       document.documentElement.dataset.startup = 'loading';
       window.__fhBootFailsafe = setTimeout(() => {
@@ -110,13 +116,12 @@
   <a href="#guide" class="skip-link" data-i18n="skip">К руководству</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="FoxHole">
-        <span class="brand-mark"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="42" height="42"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="42" height="42"></span>
-        <span class="brand-word">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></span>
-      </a>
-      <button type="button" class="mobile-header-toggle" aria-controls="header-actions" aria-expanded="false" aria-label="Настройки сайта" data-i18n-aria="siteControls">
-        <svg class="mobile-header-outline" viewBox="0 0 52 52" aria-hidden="true"><rect x=".75" y=".75" width="50.5" height="50.5" rx="13" pathLength="1"/></svg>
-      </button>
+      <div class="brand">
+        <button type="button" class="header-toggle" aria-controls="header-actions" aria-expanded="true" aria-label="Настройки сайта" data-i18n-aria="siteControls">
+          <span class="brand-mark"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="42" height="42"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="42" height="42"></span>
+        </button>
+        <a class="brand-word" href="#top">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></a>
+      </div>
       <nav id="header-actions" class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
         <button type="button" class="icon-button search-trigger" data-open="search-dialog" aria-label="Поиск по руководству" data-i18n-aria="search"><svg aria-hidden="true"><use href="#icon-search"/></svg></button>
         <div class="preference-control">
@@ -169,7 +174,7 @@
     </section>
 
     <div class="guide-layout" id="guide" tabindex="-1">
-      <aside class="sidebar" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation">
+      <aside class="sidebar" id="guide-sidebar" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation">
         <button class="sidebar-search" type="button" data-open="search-dialog"><svg aria-hidden="true"><use href="#icon-search"/></svg><span data-i18n="searchShort">Поиск</span><kbd>/</kbd></button>
         <div class="sidebar-label" data-i18n="contents">Оглавление</div>
         <nav id="desktop-contents"></nav>
@@ -177,7 +182,7 @@
         <a class="sidebar-source" href="https://github.com/foxhole-team" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#icon-github"/></svg><span>FoxHole Team</span></a>
       </aside>
       <div class="guide-main">
-        <div class="guide-breadcrumb"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="guideLabel">Установка и развёртывание сетевого ПО</span></div>
+        <div class="guide-breadcrumb"><button type="button" class="icon-button sidebar-toggle" aria-controls="guide-sidebar" aria-expanded="true" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation"><svg aria-hidden="true"><use href="#icon-sidebar-arrow"/></svg></button><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="guideLabel">Установка и развёртывание сетевого ПО</span></div>
         <div id="guide-content"></div>
         <noscript><div class="note"><h2>Руководство / Guide</h2><p>Для интерактивного руководства включите JavaScript. PDF доступны ниже. Enable JavaScript for the interactive guide, or download a PDF below.</p></div></noscript>
 
@@ -220,6 +225,7 @@
     <symbol id="icon-list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h.01M3 12h.01M3 19h.01"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-sidebar-arrow" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
     <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
     <symbol id="icon-up" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></symbol>
     <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></symbol>
