@@ -45,6 +45,9 @@
   const headerActions = $('#header-actions');
   const headerToggle = $('.header-toggle',siteHeader);
   const sidebarToggle = $('.sidebar-toggle');
+  const sidebar = $('#guide-sidebar');
+  const desktopNavigation = window.matchMedia('(min-width: 901px)');
+  const layout = document.documentElement.dataset;
   const t = key => STRINGS[language]?.[key] || key;
 
   function toast(message) {
@@ -476,28 +479,34 @@
     $('#mobile-current-section').textContent=section?section.nav:id==='downloads'?t('downloadNav'):t('contents');
   }
 
-  function setHeaderCollapsed(collapsed, persist = false) {
+  function syncHeaderLayout() {
+    const desktop=desktopNavigation.matches;
+    const collapsed=(desktop?layout.sidebarCollapsed:layout.mobileHeaderCollapsed)==='true';
     if(collapsed && openPreference && headerActions.contains(document.getElementById(openPreference)))closePreference(false,true);
-    if(collapsed && headerActions.contains(document.activeElement))headerToggle.focus({preventScroll:true});
-    document.documentElement.dataset.headerCollapsed=String(collapsed);
+    const focused=document.activeElement;
+    if(collapsed && (headerActions.contains(focused) || (desktop && (sidebar.contains(focused) || focused===sidebarToggle))))headerToggle.focus({preventScroll:true});
+    layout.headerCollapsed=String(collapsed);
     headerActions.inert=collapsed;
+    headerToggle.setAttribute('aria-controls',desktop?'header-actions guide-sidebar':'header-actions');
     headerToggle.setAttribute('aria-expanded',String(!collapsed));
-    if(persist)safeWrite('fh-guide-header-collapsed',String(collapsed));
-  }
-
-  function setSidebarCollapsed(collapsed, persist = false) {
-    const sidebar=$('#guide-sidebar');
-    if(collapsed && sidebar.contains(document.activeElement))sidebarToggle.focus({preventScroll:true});
-    document.documentElement.dataset.sidebarCollapsed=String(collapsed);
     sidebarToggle.setAttribute('aria-expanded',String(!collapsed));
-    if(persist){
-      safeWrite('fh-guide-sidebar-collapsed',String(collapsed));
-      if(collapsed)setHeaderCollapsed(true,true);
-    }
   }
 
-  setHeaderCollapsed(document.documentElement.dataset.headerCollapsed==='true');
-  setSidebarCollapsed(document.documentElement.dataset.sidebarCollapsed==='true');
+  function toggleNavigation() {
+    const collapsed=String(layout.headerCollapsed!=='true');
+    if(desktopNavigation.matches){
+      layout.sidebarCollapsed=collapsed;
+      safeWrite('fh-guide-sidebar-collapsed',collapsed);
+    }else{
+      layout.mobileHeaderCollapsed=collapsed;
+      safeWrite('fh-guide-header-collapsed',collapsed);
+    }
+    syncHeaderLayout();
+    updateReading();
+  }
+
+  syncHeaderLayout();
+  desktopNavigation.addEventListener('change',()=>{syncHeaderLayout();updateReading();});
 
   function updateReading() {
     const guide=$('#guide');const downloads=$('#downloads');if(!guide||!downloads)return;
@@ -544,13 +553,8 @@
   }
 
   document.addEventListener('click',event=>{
-    if(event.target.closest('.header-toggle')){
-      setHeaderCollapsed(document.documentElement.dataset.headerCollapsed!=='true',true);
-      return;
-    }
-    if(event.target.closest('.sidebar-toggle')){
-      setSidebarCollapsed(document.documentElement.dataset.sidebarCollapsed!=='true',true);
-      updateReading();
+    if(event.target.closest('.header-toggle,.sidebar-toggle')){
+      toggleNavigation();
       return;
     }
     if(event.target.closest('#startup-save')){saveStartup();return;}
@@ -612,8 +616,8 @@
   window.addEventListener('storage',event=>{
     if(event.key==='fh-guide-theme'&&validTheme(event.newValue))setTheme(event.newValue,false);
     if(event.key==='fh-guide-lang'&&validLanguage(event.newValue)&&event.newValue!==language)setLanguage(event.newValue,false);
-    if(event.key==='fh-guide-header-collapsed')setHeaderCollapsed(event.newValue==='true');
-    if(event.key==='fh-guide-sidebar-collapsed'){setSidebarCollapsed(event.newValue==='true');updateReading();}
+    if(event.key==='fh-guide-header-collapsed'){layout.mobileHeaderCollapsed=String(event.newValue==='true');syncHeaderLayout();}
+    if(event.key==='fh-guide-sidebar-collapsed'){layout.sidebarCollapsed=String(event.newValue==='true');syncHeaderLayout();updateReading();}
   });
   window.addEventListener('popstate',()=>{const lang=new URLSearchParams(location.search).get('lang');if(validLanguage(lang)&&lang!==language){language=lang;renderContent();setTheme(theme,false);}if(location.hash)scrollToSection(decodeURIComponent(location.hash.slice(1)),false,false);else window.scrollTo({top:0,behavior:'auto'});});
   const heroMedia=$('.hero-media');
