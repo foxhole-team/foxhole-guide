@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve static social-preview URLs for this GitHub Pages deployment.
+"""Resolve social-preview URLs and version guide assets for GitHub Pages.
 
 The workflow passes the real Pages base_url, including a project path or a
 custom domain. These metadata are present in the HTML that link preview bots
@@ -9,6 +9,7 @@ fetch; they do not depend on JavaScript execution.
 from __future__ import annotations
 
 import argparse
+from hashlib import sha256
 import html
 from pathlib import Path
 import re
@@ -47,8 +48,14 @@ def configure(root: Path, base_url: str) -> None:
     result = re.sub(r'<(?:meta|link)\b[^>]*\bdata-deploy-url="[^"]*"[^>]*>', replace_tag, source)
     if count != 4:
         raise ValueError(f'Expected 4 canonical/social URL tags, found {count}.')
+    for asset, attribute in (('styles.css', 'href'), ('app.js', 'src')):
+        version = sha256((root / asset).read_bytes()).hexdigest()[:16]
+        reference = rf'\b{attribute}="{re.escape(asset)}(?:\?v=[0-9a-f]+)?"'
+        result, changed = re.subn(reference, f'{attribute}="{asset}?v={version}"', result)
+        if changed != 1:
+            raise ValueError(f'Expected one reference to {asset}, found {changed}.')
     index.write_text(result, encoding='utf-8')
-    print(f'Configured {count} canonical and social-preview URLs for {base_url}')
+    print(f'Configured {count} canonical and social-preview URLs for {base_url} and versioned guide assets.')
 
 
 if __name__ == '__main__':
