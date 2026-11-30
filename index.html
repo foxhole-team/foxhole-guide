@@ -58,7 +58,7 @@
       const layout = document.documentElement.dataset;
       layout.sidebarCollapsed = read('fh-guide-sidebar-collapsed') === 'true';
       layout.mobileHeaderCollapsed = read('fh-guide-header-collapsed') === 'true';
-      layout.headerCollapsed = matchMedia('(min-width: 901px)').matches ? 'false' : layout.mobileHeaderCollapsed;
+      layout.headerCollapsed = matchMedia('(min-width: 901px)').matches ? layout.sidebarCollapsed : layout.mobileHeaderCollapsed;
       document.documentElement.lang = language;
       document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
       document.documentElement.dataset.theme = ['light','dark','night'].includes(savedTheme) ? savedTheme : 'dark';
@@ -122,6 +122,9 @@
         <div class="brand">
           <button type="button" class="header-toggle" aria-controls="header-actions" aria-expanded="true" aria-label="Настройки сайта" data-i18n-aria="siteControls">
             <span class="brand-mark"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="42" height="42"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="42" height="42"></span>
+            <span class="brand-word">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></span>
+          </button>
+          <button type="button" class="header-title-toggle" aria-controls="guide-sidebar" aria-expanded="true" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation">
             <span class="brand-word">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></span>
           </button>
           <button type="button" class="icon-button sidebar-toggle" aria-controls="guide-sidebar" aria-expanded="true" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation"><svg aria-hidden="true"><use href="#icon-sidebar-arrow"/></svg></button>
