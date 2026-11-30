@@ -47,6 +47,7 @@
   const headerTitleToggle = $('.header-title-toggle',siteHeader);
   const sidebarToggle = $('.sidebar-toggle');
   const sidebar = $('#guide-sidebar');
+  const hero = $('.hero');
   const desktopNavigation = window.matchMedia('(min-width: 901px)');
   const layout = document.documentElement.dataset;
   const compactScrollThreshold = 96;
@@ -542,6 +543,7 @@
   desktopNavigation.addEventListener('change',()=>{headerOverride=null;syncHeaderLayout();updateReading();});
 
   function updateReading({pageScrolled=false}={}) {
+    if(!desktopNavigation.matches)hero.style.setProperty('--hero-scroll',`${window.scrollY}px`);
     const scrolled=window.scrollY>=compactScrollThreshold;
     if(scrolled!==headerScrolled || (pageScrolled && desktopNavigation.matches && headerOverride!==null)){
       headerScrolled=scrolled;
