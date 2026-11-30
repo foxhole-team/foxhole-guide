@@ -50,7 +50,7 @@
   const layout = document.documentElement.dataset;
   const compactScrollThreshold = 96;
   let headerScrolled = window.scrollY >= compactScrollThreshold;
-  let scrolledHeaderOverride = null;
+  let headerOverride = null;
   const t = key => STRINGS[language]?.[key] || key;
 
   function toast(message) {
@@ -485,8 +485,8 @@
   function syncHeaderLayout() {
     const desktop=desktopNavigation.matches;
     const sidebarCollapsed=layout.sidebarCollapsed==='true';
-    const savedCollapsed=(desktop?layout.desktopHeaderCollapsed:layout.mobileHeaderCollapsed)==='true';
-    const collapsed=headerScrolled ? scrolledHeaderOverride ?? true : savedCollapsed;
+    const mobileCollapsed=!desktop && layout.mobileHeaderCollapsed==='true';
+    const collapsed=headerOverride ?? (headerScrolled || mobileCollapsed);
     if(collapsed && openPreference && headerActions.contains(document.getElementById(openPreference)))closePreference(false,true);
     const focused=document.activeElement;
     if(collapsed && headerActions.contains(focused))headerToggle.focus({preventScroll:true});
@@ -494,21 +494,18 @@
     layout.headerCollapsed=String(collapsed);
     headerActions.inert=collapsed;
     headerToggle.setAttribute('aria-expanded',String(!collapsed));
+    headerToggle.setAttribute('aria-disabled',String(desktop&&!collapsed));
     sidebarToggle.setAttribute('aria-expanded',String(!sidebarCollapsed));
   }
 
-  function saveDesktopHeader(collapsed) {
-    layout.desktopHeaderCollapsed=String(collapsed);
-    safeWrite('fh-guide-desktop-header-collapsed',layout.desktopHeaderCollapsed);
-  }
-
   function toggleHeader() {
-    const collapsed=layout.headerCollapsed!=='true';
-    if(headerScrolled)scrolledHeaderOverride=collapsed;
+    const collapsed=layout.headerCollapsed==='true';
     if(desktopNavigation.matches){
-      if(!headerScrolled)saveDesktopHeader(collapsed);
+      if(!collapsed)return;
+      headerOverride=false;
     }else{
-      layout.mobileHeaderCollapsed=String(collapsed);
+      if(headerScrolled)headerOverride=!collapsed;
+      layout.mobileHeaderCollapsed=String(!collapsed);
       safeWrite('fh-guide-header-collapsed',layout.mobileHeaderCollapsed);
     }
     syncHeaderLayout();
@@ -517,20 +514,19 @@
   function toggleSidebar() {
     layout.sidebarCollapsed=String(layout.sidebarCollapsed!=='true');
     safeWrite('fh-guide-sidebar-collapsed',layout.sidebarCollapsed);
-    saveDesktopHeader(true);
-    scrolledHeaderOverride=null;
+    headerOverride=true;
     syncHeaderLayout();
     updateReading();
   }
 
   syncHeaderLayout();
-  desktopNavigation.addEventListener('change',()=>{scrolledHeaderOverride=null;syncHeaderLayout();updateReading();});
+  desktopNavigation.addEventListener('change',()=>{headerOverride=null;syncHeaderLayout();updateReading();});
 
-  function updateReading() {
+  function updateReading({pageScrolled=false}={}) {
     const scrolled=window.scrollY>=compactScrollThreshold;
-    if(scrolled!==headerScrolled){
+    if(scrolled!==headerScrolled || (pageScrolled && desktopNavigation.matches && headerOverride!==null)){
       headerScrolled=scrolled;
-      scrolledHeaderOverride=null;
+      headerOverride=null;
       syncHeaderLayout();
     }
     const guide=$('#guide');const downloads=$('#downloads');if(!guide||!downloads)return;
@@ -633,19 +629,14 @@
     }
     if(event.key==='/' &&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!$('dialog[open]')&&!event.target.matches('input,textarea,[contenteditable=true]')){event.preventDefault();openDialog('search-dialog');}
   });
-  window.addEventListener('scroll',()=>{if(!scrollQueued){scrollQueued=true;requestAnimationFrame(()=>{updateReading();scrollQueued=false;});}},{passive:true});
-  window.addEventListener('resize',updateReading,{passive:true});
+  window.addEventListener('scroll',()=>{if(!scrollQueued){scrollQueued=true;requestAnimationFrame(()=>{updateReading({pageScrolled:true});scrollQueued=false;});}},{passive:true});
+  window.addEventListener('resize',()=>updateReading(),{passive:true});
   window.addEventListener('storage',event=>{
     if(event.key==='fh-guide-theme'&&validTheme(event.newValue))setTheme(event.newValue,false);
     if(event.key==='fh-guide-lang'&&validLanguage(event.newValue)&&event.newValue!==language)setLanguage(event.newValue,false);
     if(event.key==='fh-guide-header-collapsed'){
       layout.mobileHeaderCollapsed=String(event.newValue==='true');
-      if(!desktopNavigation.matches)scrolledHeaderOverride=null;
-      syncHeaderLayout();
-    }
-    if(event.key==='fh-guide-desktop-header-collapsed'){
-      layout.desktopHeaderCollapsed=event.newValue??layout.sidebarCollapsed;
-      if(desktopNavigation.matches)scrolledHeaderOverride=null;
+      if(!desktopNavigation.matches)headerOverride=null;
       syncHeaderLayout();
     }
     if(event.key==='fh-guide-sidebar-collapsed'){layout.sidebarCollapsed=String(event.newValue==='true');syncHeaderLayout();updateReading();}

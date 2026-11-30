@@ -292,6 +292,7 @@ dialog.is-closing::backdrop{animation:backdrop-disappear var(--overlay-exit-dura
   display:flex;align-items:center;gap:8px;padding:0;border:0;border-radius:11px;background:none;
   cursor:pointer;color:inherit;text-align:start;
 }
+.header-toggle[aria-disabled=true]{cursor:default}
 .site-header::before{
   transition:inset-inline-end .24s var(--ease-out),border-radius .24s var(--ease-out);
 }

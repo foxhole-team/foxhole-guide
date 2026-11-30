@@ -58,8 +58,7 @@
       const layout = document.documentElement.dataset;
       layout.sidebarCollapsed = read('fh-guide-sidebar-collapsed') === 'true';
       layout.mobileHeaderCollapsed = read('fh-guide-header-collapsed') === 'true';
-      layout.desktopHeaderCollapsed = read('fh-guide-desktop-header-collapsed') ?? layout.sidebarCollapsed;
-      layout.headerCollapsed = matchMedia('(min-width: 901px)').matches ? layout.desktopHeaderCollapsed : layout.mobileHeaderCollapsed;
+      layout.headerCollapsed = matchMedia('(min-width: 901px)').matches ? 'false' : layout.mobileHeaderCollapsed;
       document.documentElement.lang = language;
       document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
       document.documentElement.dataset.theme = ['light','dark','night'].includes(savedTheme) ? savedTheme : 'dark';
