@@ -116,32 +116,35 @@
   <a href="#guide" class="skip-link" data-i18n="skip">К руководству</a>
   <header class="site-header">
     <div class="header-inner">
-      <div class="brand">
-        <button type="button" class="header-toggle" aria-controls="header-actions" aria-expanded="true" aria-label="Настройки сайта" data-i18n-aria="siteControls">
-          <span class="brand-mark"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="42" height="42"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="42" height="42"></span>
-        </button>
-        <a class="brand-word" href="#top">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></a>
-      </div>
-      <nav id="header-actions" class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
-        <button type="button" class="icon-button search-trigger" data-open="search-dialog" aria-label="Поиск по руководству" data-i18n-aria="search"><svg aria-hidden="true"><use href="#icon-search"/></svg></button>
-        <div class="preference-control">
-          <button type="button" id="appearance-button" class="preference-trigger theme-trigger" data-dropdown="appearance-menu" aria-haspopup="menu" aria-controls="appearance-menu" aria-expanded="false" aria-label="Выбрать тему" data-i18n-aria="chooseTheme"><svg aria-hidden="true"><use id="current-theme-icon" href="#icon-moon"/></svg><span id="current-theme-name" class="preference-current-name">Тёмная</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
-          <div id="appearance-menu" class="preference-menu appearance-menu" role="menu" aria-labelledby="appearance-button" hidden>
-            <div class="preference-menu-heading" role="presentation" data-i18n="appearance">Оформление</div>
-            <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="light" aria-checked="false" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-sun"/></svg></span><strong data-i18n="light">Светлая</strong><span class="theme-palette palette-light" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
-            <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="dark" aria-checked="true" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-moon"/></svg></span><strong data-i18n="dark">Тёмная</strong><span class="theme-palette palette-dark" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
-            <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="night" aria-checked="false" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-eclipse"/></svg></span><strong data-i18n="night">Ночь</strong><span class="theme-palette palette-night" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
+      <div class="header-rail">
+        <div class="brand">
+          <button type="button" class="header-toggle" aria-controls="header-actions" aria-expanded="true" aria-label="Настройки сайта" data-i18n-aria="siteControls">
+            <span class="brand-mark"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="42" height="42"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="42" height="42"></span>
+            <span class="brand-word">FOXHOLE<span class="brand-divider">/</span><span class="brand-guide" data-i18n="brandGuide">GUIDE</span></span>
+          </button>
+          <button type="button" class="icon-button sidebar-toggle" aria-controls="guide-sidebar" aria-expanded="true" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation"><svg aria-hidden="true"><use href="#icon-sidebar-arrow"/></svg></button>
+        </div>
+        <nav id="header-actions" class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
+          <button type="button" class="icon-button search-trigger" data-open="search-dialog" aria-label="Поиск по руководству" data-i18n-aria="search"><svg aria-hidden="true"><use href="#icon-search"/></svg></button>
+          <div class="preference-control">
+            <button type="button" id="appearance-button" class="preference-trigger theme-trigger" data-dropdown="appearance-menu" aria-haspopup="menu" aria-controls="appearance-menu" aria-expanded="false" aria-label="Выбрать тему" data-i18n-aria="chooseTheme"><svg aria-hidden="true"><use id="current-theme-icon" href="#icon-moon"/></svg><span id="current-theme-name" class="preference-current-name">Тёмная</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+            <div id="appearance-menu" class="preference-menu appearance-menu" role="menu" aria-labelledby="appearance-button" hidden>
+              <div class="preference-menu-heading" role="presentation" data-i18n="appearance">Оформление</div>
+              <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="light" aria-checked="false" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-sun"/></svg></span><strong data-i18n="light">Светлая</strong><span class="theme-palette palette-light" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
+              <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="dark" aria-checked="true" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-moon"/></svg></span><strong data-i18n="dark">Тёмная</strong><span class="theme-palette palette-dark" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
+              <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="night" aria-checked="false" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-eclipse"/></svg></span><strong data-i18n="night">Ночь</strong><span class="theme-palette palette-night" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
+            </div>
           </div>
-        </div>
-        <div class="preference-control">
-          <button type="button" id="language-button" class="preference-trigger language-button" data-dropdown="language-menu" aria-haspopup="menu" aria-controls="language-menu" aria-expanded="false" aria-label="Выбрать язык" data-i18n-aria="chooseLanguage"><span id="current-language-flag" class="country-flag" aria-hidden="true"></span><span id="current-language">RU</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
-          <div id="language-menu" class="preference-menu language-menu" role="menu" aria-labelledby="language-button" hidden><div class="preference-menu-heading" role="presentation" data-i18n="chooseLanguage">Выбрать язык</div><div class="language-options" role="presentation"></div></div>
-        </div>
-        <a class="header-pdf button button-small" href="#downloads"><svg aria-hidden="true"><use href="#icon-download"/></svg><span>PDF</span></a>
-        <button type="button" class="icon-button mobile-menu" data-open="contents-dialog" aria-label="Оглавление" data-i18n-aria="contents"><svg aria-hidden="true"><use href="#icon-menu"/></svg></button>
-      </nav>
+          <div class="preference-control">
+            <button type="button" id="language-button" class="preference-trigger language-button" data-dropdown="language-menu" aria-haspopup="menu" aria-controls="language-menu" aria-expanded="false" aria-label="Выбрать язык" data-i18n-aria="chooseLanguage"><span id="current-language-flag" class="country-flag" aria-hidden="true"></span><span id="current-language">RU</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+            <div id="language-menu" class="preference-menu language-menu" role="menu" aria-labelledby="language-button" hidden><div class="preference-menu-heading" role="presentation" data-i18n="chooseLanguage">Выбрать язык</div><div class="language-options" role="presentation"></div></div>
+          </div>
+          <a class="header-pdf button button-small" href="#downloads"><svg aria-hidden="true"><use href="#icon-download"/></svg><span>PDF</span></a>
+          <button type="button" class="icon-button mobile-menu" data-open="contents-dialog" aria-label="Оглавление" data-i18n-aria="contents"><svg aria-hidden="true"><use href="#icon-menu"/></svg></button>
+        </nav>
+        <div class="reading-progress" aria-hidden="true"><div id="reading-progress-fill"></div></div>
+      </div>
     </div>
-    <div class="reading-progress" aria-hidden="true"><div id="reading-progress-fill"></div></div>
   </header>
 
   <main id="top">
@@ -182,7 +185,7 @@
         <a class="sidebar-source" href="https://github.com/foxhole-team" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#icon-github"/></svg><span>FoxHole Team</span></a>
       </aside>
       <div class="guide-main">
-        <div class="guide-breadcrumb"><button type="button" class="icon-button sidebar-toggle" aria-controls="guide-sidebar" aria-expanded="true" aria-label="Навигация по руководству" data-i18n-aria="guideNavigation"><svg aria-hidden="true"><use href="#icon-sidebar-arrow"/></svg></button><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="guideLabel">Установка и развёртывание сетевого ПО</span></div>
+        <div class="guide-breadcrumb"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="guideLabel">Установка и развёртывание сетевого ПО</span></div>
         <div id="guide-content"></div>
         <noscript><div class="note"><h2>Руководство / Guide</h2><p>Для интерактивного руководства включите JavaScript. PDF доступны ниже. Enable JavaScript for the interactive guide, or download a PDF below.</p></div></noscript>
 

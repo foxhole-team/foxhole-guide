@@ -43,7 +43,6 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const siteHeader = $('.site-header');
   const headerActions = $('#header-actions');
-  const headerBrand = $('.brand-word',siteHeader);
   const headerToggle = $('.header-toggle',siteHeader);
   const sidebarToggle = $('.sidebar-toggle');
   const t = key => STRINGS[language]?.[key] || key;
@@ -479,10 +478,9 @@
 
   function setHeaderCollapsed(collapsed, persist = false) {
     if(collapsed && openPreference && headerActions.contains(document.getElementById(openPreference)))closePreference(false,true);
-    if(collapsed && (headerActions.contains(document.activeElement) || headerBrand.contains(document.activeElement)))headerToggle.focus({preventScroll:true});
+    if(collapsed && headerActions.contains(document.activeElement))headerToggle.focus({preventScroll:true});
     document.documentElement.dataset.headerCollapsed=String(collapsed);
     headerActions.inert=collapsed;
-    headerBrand.inert=collapsed;
     headerToggle.setAttribute('aria-expanded',String(!collapsed));
     if(persist)safeWrite('fh-guide-header-collapsed',String(collapsed));
   }
@@ -492,7 +490,10 @@
     if(collapsed && sidebar.contains(document.activeElement))sidebarToggle.focus({preventScroll:true});
     document.documentElement.dataset.sidebarCollapsed=String(collapsed);
     sidebarToggle.setAttribute('aria-expanded',String(!collapsed));
-    if(persist)safeWrite('fh-guide-sidebar-collapsed',String(collapsed));
+    if(persist){
+      safeWrite('fh-guide-sidebar-collapsed',String(collapsed));
+      if(collapsed)setHeaderCollapsed(true,true);
+    }
   }
 
   setHeaderCollapsed(document.documentElement.dataset.headerCollapsed==='true');
