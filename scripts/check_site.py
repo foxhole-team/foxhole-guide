@@ -220,7 +220,8 @@ def validate_zip(path: Path, root: Path, errors: list[str]) -> int:
 def screen_path(locale: str, theme: str, role: str) -> str:
     """Mirror the website's local, theme-specific screenshot selection."""
     screen_locale = 'ru' if locale == 'ru' else 'en'
-    theme_suffix = role in ('dashboard', 'vpn-router-full') or (role == 'vpn-main' and theme == 'night')
+    theme_suffix = role in ('dashboard', 'vpn-router-full') or (
+        theme == 'night' and role in ('vpn-main', 'guard-main', 'guard-router'))
     ending = f'-{theme}' if theme_suffix else '-light' if theme == 'light' else ''
     return f'assets/screens/{screen_locale}-{role}{ending}.svg'
 
@@ -281,6 +282,18 @@ def validate_screens(root: Path, expected: set[str], errors: list[str]) -> dict:
                 raise ValueError('Embedded screenshot has been stretched or resized')
             role = next(role for role in sorted(SCREEN_ROLES, key=len, reverse=True) if f'-{role}' in file.stem)
             comparison_key = role
+            if role in ('guard-main', 'guard-router') and file.stem.endswith('-night'):
+                comparison_key = file.stem
+                asset = '00_main.png' if role == 'guard-main' else '04_openwrt.png'
+                image_locale = 'ru-RU' if file.stem.startswith('ru-') else 'en-US'
+                source = ('https://github.com/foxhole-team/foxhole-guard/blob/'
+                          '398f5007c0101d4a7888ae9f5f4ee762ba2ab689/'
+                          f'fastlane/metadata/android/{image_locale}/images/phoneScreenshots/{asset}')
+                blob_hash = hashlib.sha1(f'blob {len(png)}\0'.encode('ascii') + png).hexdigest()
+                if (rect != [0, 0, source_width, source_height] or crop.get('source') != source
+                        or crop.get('git_blob_sha') != blob_hash
+                        or crop.get('source_sha256') != hashlib.sha256(png).hexdigest()):
+                    raise ValueError('Night Guard screenshot must retain the complete GitHub image')
             if role == 'vpn-main':
                 if width * 1800 != height * 856:
                     raise ValueError('VPN main screenshots must share the same aspect ratio')

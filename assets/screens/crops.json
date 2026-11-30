@@ -348,5 +348,57 @@
     "height": 1800,
     "source_sha256": "d67d8ba292325dd3b5e9f92899cf81ca51bfd615ced8bd18f144d9821ea95c38",
     "git_blob_sha": "85814e819e5d6347d304246390117c5193b9b2f7"
+  },
+  "en-guard-main-night": {
+    "source": "https://github.com/foxhole-team/foxhole-guard/blob/398f5007c0101d4a7888ae9f5f4ee762ba2ab689/fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png",
+    "crop": [
+      0,
+      0,
+      872,
+      1866
+    ],
+    "width": 872,
+    "height": 1866,
+    "source_sha256": "1a93011ba6c4cb6b01abab440303273104cad3519bf5e593577f2d306c411af8",
+    "git_blob_sha": "23540a08e638c6cbd243d3209164ffa18f670d35"
+  },
+  "en-guard-router-night": {
+    "source": "https://github.com/foxhole-team/foxhole-guard/blob/398f5007c0101d4a7888ae9f5f4ee762ba2ab689/fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png",
+    "crop": [
+      0,
+      0,
+      872,
+      1866
+    ],
+    "width": 872,
+    "height": 1866,
+    "source_sha256": "62e6cbc1b5910c2be5cc37fa1423aca8a744ada27f17d8cd156d0b46dc225887",
+    "git_blob_sha": "1255dd7e0e52b42324acd4349f5fb2e3fe99f878"
+  },
+  "ru-guard-main-night": {
+    "source": "https://github.com/foxhole-team/foxhole-guard/blob/398f5007c0101d4a7888ae9f5f4ee762ba2ab689/fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png",
+    "crop": [
+      0,
+      0,
+      878,
+      1866
+    ],
+    "width": 878,
+    "height": 1866,
+    "source_sha256": "1feb2387715d7781863f11fe0c830f7eea591638faffb59a30a28b5d8874306a",
+    "git_blob_sha": "f4f19b4a4ea5356ada1d8ade44a88859bf6e112b"
+  },
+  "ru-guard-router-night": {
+    "source": "https://github.com/foxhole-team/foxhole-guard/blob/398f5007c0101d4a7888ae9f5f4ee762ba2ab689/fastlane/metadata/android/ru-RU/images/phoneScreenshots/04_openwrt.png",
+    "crop": [
+      0,
+      0,
+      872,
+      1866
+    ],
+    "width": 872,
+    "height": 1866,
+    "source_sha256": "fc92029e1840b92bb152e5fb03a96db67617ae3b37dae0c37f9a6d87fb3a17e0",
+    "git_blob_sha": "a521183cb81149a0e4ce5f717ddd7a88ae933bd0"
   }
 }

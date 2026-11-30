@@ -202,13 +202,21 @@
     $$('img[data-screen]').forEach(img=>{
       const role=img.dataset.screen;
       if(!SCREEN_ROLES.has(role))return;
-      const suffix=['dashboard','vpn-router-full'].includes(role) || (role==='vpn-main' && theme==='night')?`-${theme}`:theme==='light'?'-light':'';
+      const guard=role==='guard-main' || role==='guard-router';
+      const themed=['dashboard','vpn-router-full'].includes(role) || (theme==='night' && (role==='vpn-main' || guard));
+      const suffix=themed?`-${theme}`:theme==='light'?'-light':'';
       const src=`assets/screens/${imageLanguage}-${role}${suffix}.svg`;
       if(img.getAttribute('src')!==src)img.src=src;
       if(role==='vpn-main' || role==='vpn-router-full'){
         const [width,height]=theme==='night'?[856,1800]:role==='vpn-main'?[1391,2925]:[894,1880];
         img.width=width;img.height=height;
         if(role==='vpn-router-full')img.style.setProperty('--image-ratio',String(width/height));
+      }
+      if(guard){
+        const nightWidth=imageLanguage==='ru' && role==='guard-main'?878:872;
+        const [width,height]=theme==='night'?[nightWidth,1866]:[945,1930];
+        img.width=width;img.height=height;
+        img.style.setProperty('--image-ratio',String(width/height));
       }
       const button=img.closest('.image-button');
       if(button)button.dataset.image=src;
