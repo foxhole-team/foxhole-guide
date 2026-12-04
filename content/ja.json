@@ -7,35 +7,35 @@
       "nav": "概要",
       "title": "FoxHole Networkのエコシステム",
       "intro": "スマートフォン、家庭用ルーター、共通のネットワークコアをひとつのエコシステムで利用できます。",
-      "html": "<p>ルーターにパッケージをインストールし、VPNプロファイルを追加して、家庭内ネットワークの経路を設定します。ブラウザーまたはFoxHole VPNアプリから接続を管理できます。</p>\n    <h3>エコシステムの構成</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">コンポーネント</th><th scope=\"col\">役割</th></tr></thead><tbody><tr><td><a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPN</a></td><td>Android用VPNクライアント。接続プロファイル、通信シナリオ、ペアリング済みルーターの管理に対応します。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-guard\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole Guard</a></td><td>VPN、Tor、I2Pとローカル保護機能を備えたAndroidアプリです。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole OpenWrt</a></td><td>家庭用ルーター向けパッケージ。VPN、ルーティングルール、HTML5パネルを提供します。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-core\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole Core</a></td><td>Rust製の共通ネットワークコアです。利用できる機能はインストールしたビルドによって異なります。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-db\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole DB</a></td><td>エコシステム用の署名付きルールと参照データです。</td></tr></tbody></table></div><div class=\"screens-gallery\"><figure class=\"phone-figure\"><img data-screen=\"guard-main\" src=\"assets/screens/en-guard-main.svg\" alt=\"FoxHole Guard\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1930\"><figcaption>FoxHole Guard</figcaption></figure><figure class=\"phone-figure\"><img data-screen=\"guard-router\" src=\"assets/screens/en-guard-router.svg\" alt=\"FoxHole Guard · OpenWrt\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1930\"><figcaption>FoxHole Guard · OpenWrt</figcaption></figure><figure class=\"phone-figure\"><img data-screen=\"vpn-main\" src=\"assets/screens/en-vpn-main.svg\" alt=\"FoxHole VPN\" loading=\"lazy\" decoding=\"async\" width=\"1391\" height=\"2925\"><figcaption>FoxHole VPN</figcaption></figure><figure class=\"phone-figure\"><img data-screen=\"vpn-router-full\" src=\"assets/screens/en-vpn-router-full-dark.svg\" alt=\"FoxHole VPN · OpenWrt\" loading=\"lazy\" decoding=\"async\" width=\"894\" height=\"1880\"><figcaption>FoxHole VPN · OpenWrt</figcaption></figure></div><h3>ルーターのプロトコル</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">通信方向</th><th scope=\"col\">プロトコル</th></tr></thead><tbody><tr><td>ルーター → 自分のVPNサーバー</td><td><strong>VLESS、Hysteria2、WireGuard。</strong> 各プロトコルには、対応する利用可能なモジュールが必要です。</td></tr><tr><td>外出先のスマートフォン → 自宅のルーター</td><td><strong>Hysteria2。</strong> 外部からの接続には、別途サーバーコンポーネントをインストールします。</td></tr></tbody></table></div><aside class=\"note\"><strong>使い方に合わせて進めてください。</strong> 家庭内ネットワークの設定は <a href=\"#install\">パッケージのインストール</a>を参照してください。スマートフォンだけでVPNを利用する場合は <a href=\"#android\">アプリのセクション</a>を開いてください。外出先から家庭内ネットワークにアクセスする場合は <a href=\"#home\">ホームVPNサーバー</a>を利用します。</aside>\n    <p>接続には自分のサーバー、またはVPNプロバイダーのプロファイルが必要です。Webパネルは単独で動作します。Androidアプリを使うと管理が便利になりますが、パネルの利用にアプリは必須ではありません。</p>"
+      "html": "<p>OpenWrt ルーターにソフトウェアをインストールし、VPN プロファイルを追加して、ホームネットワークのルートを設定します。接続はブラウザーまたは FoxHole モバイルアプリで管理できます。</p>\n    <h3>FoxHole のエコシステム</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">コンポーネント</th><th scope=\"col\">役割</th></tr></thead><tbody><tr><td><a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPN</a></td><td>Android 向けのシンプルな VPN クライアント。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-guard\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole Guard</a></td><td>VPN、Tor、I2Pとローカル保護機能を備えたAndroidアプリです。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole OpenWrt</a></td><td>OpenWrt を搭載した家庭用ルーター向けのパッケージ。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-core\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole Core</a></td><td>Rust製の共通ネットワークコアです。利用できる機能はインストールしたビルドによって異なります。</td></tr><tr><td><a href=\"https://github.com/foxhole-team/foxhole-db\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole DB</a></td><td>エコシステム用の署名付きルールと参照データです。</td></tr></tbody></table></div><div class=\"screens-gallery\"><figure class=\"phone-figure\"><fh-app-screen variant=\"guard-main\" aria-label=\"FoxHole Guard\"></fh-app-screen><figcaption>FoxHole Guard</figcaption></figure><figure class=\"phone-figure\"><fh-app-screen variant=\"guard-router\" aria-label=\"FoxHole Guard - OpenWrt\"></fh-app-screen><figcaption>FoxHole Guard - OpenWrt</figcaption></figure><figure class=\"phone-figure\"><fh-app-screen variant=\"vpn-main\" aria-label=\"FoxHole VPN\"></fh-app-screen><figcaption>FoxHole VPN</figcaption></figure><figure class=\"phone-figure\"><fh-app-screen variant=\"vpn-router-full\" aria-label=\"FoxHole Guard - OpenWrt\"></fh-app-screen><figcaption>FoxHole Guard - OpenWrt</figcaption></figure></div><h3>ルーターのプロトコル</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">通信方向</th><th scope=\"col\">プロトコル</th></tr></thead><tbody><tr><td>ルーター → 自分のVPNサーバー</td><td><strong>VLESS、Hysteria2、WireGuard。</strong> 各プロトコルには、対応する利用可能なモジュールが必要です。</td></tr><tr><td>外出先のスマートフォン → 自宅のルーター</td><td><strong>Hysteria2。</strong> 外部からの接続には、別途サーバーコンポーネントをインストールします。</td></tr></tbody></table></div><aside class=\"note\"><strong>使い方に合わせて進めてください。</strong> ルーターに VPN 接続を設定するには、<a href=\"#install\">OpenWrt パッケージのインストール</a>を参照してください。外出先からホームネットワークにアクセスするには、<a href=\"#home\">自宅の VPN サーバー</a>を使用します。</aside>\n    <p>接続には自分のサーバーまたは VPN プロバイダーのプロファイルが必要です。Web パネルは単独で動作します。Android アプリを使うと管理が便利になります。</p>"
     },
     {
       "id": "install",
       "nav": "インストール",
       "title": "OpenWrtパッケージのインストール",
       "intro": "ルーターを準備し、公開リリースの署名を検証してから、SSHでインストーラーを実行します。OpenWRTを新規インストールし、初期設定のまま使用しているルーターでは、スマートフォンアプリからインストールすることもできます。",
-      "html": "<aside class=\"note\"><strong>初回インストール。</strong> FoxHole OpenWRTがすでにインストールされている場合は、 <a href=\"#updates\">パネルからの更新</a>を利用してください。</aside>\n    <h3>対話式インストールスクリプト</h3><p>ルーターの LAN に接続したパソコンで、検証済みのリリースのソースを開きます。インストーラーには Bash と OpenSSH が必要です。Windows では Git for Windows を使用してください。</p><p>3 つのプレースホルダーを、<a href=\"#verification\">リリース署名の検証</a>で得たリリースタグと 2 つの SHA-256 値に置き換えます。リリースのソースディレクトリでコマンドを実行してください。</p><h4>macOS / Linux / Git Bash</h4><pre><code class=\"language-sh\">bash tools/foxhole-openwrt-install.sh --release RELEASE_TAG --manifest-sha256 MANIFEST_SHA256 --installer-sha256 INSTALLER_SHA256 --auto</code></pre><h4>Windows PowerShell</h4><pre><code class=\"language-powershell\">&amp; &quot;$env:ProgramFiles\\Git\\bin\\bash.exe&quot; ./tools/foxhole-openwrt-install.sh --release RELEASE_TAG --manifest-sha256 MANIFEST_SHA256 --installer-sha256 INSTALLER_SHA256 --auto</code></pre><h3>手動での検証とインストール</h3><pre><code class=\"language-sh\">(\n  set -eu\n  : &quot;${release_tag:?Complete the signature verification step first}&quot;\n  : &quot;${installer_sha256:?}&quot; &quot;${manifest_sha256:?}&quot;\n  fh_url=https://github.com/foxhole-team/foxhole-openwrt-client\n  fh_url=&quot;$fh_url/releases/download/$release_tag&quot;\n  fh_file=$(mktemp /tmp/foxhole-install.XXXXXX)\n  trap &#x27;rm -f &quot;$fh_file&quot;&#x27; EXIT\n  uclient-fetch -q -T 60 -O &quot;$fh_file&quot; &quot;$fh_url/install.sh&quot;\n  printf &#x27;%s  %s\\n&#x27; &quot;$installer_sha256&quot; &quot;$fh_file&quot; | sha256sum -c -\n  set -- --base-url &quot;$fh_url&quot; --manifest-sha256 &quot;$manifest_sha256&quot;\n  set -- &quot;$@&quot; --hy2 --auto\n  sh &quot;$fh_file&quot; &quot;$@&quot;\n  sh &quot;$fh_file&quot; &quot;$@&quot; --apply\n)</code></pre><p>1回目の実行は、インストールせずに構成を検証します。2回目は <code>--apply</code>を付けて実行すると利用規約が表示されます。条件に同意する場合は <code>y</code>を入力してください。署名、チェックサム、互換性にエラーがある場合は中止してください。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">項目</th><th scope=\"col\">例の変更方法</th></tr></thead><tbody><tr><td>プロトコル</td><td><code>--hy2</code> はHysteria2、 <code>--vless</code> はVLESS、 <code>--wg</code> はWireGuardです。カタログにあれば、複数のモジュールを選択できます。</td></tr><tr><td>保存先</td><td><code>--auto</code> はモードを選択します。 <code>--flash</code> はパッケージをルーターのFLASHメモリーに保存してインストールします。 <code>--ram</code> はRAMに配置するため、再起動後に再ダウンロードが必要です。設定は保持されます。</td></tr><tr><td>着信用VPN</td><td>インストール後に「設定 → ホームVPNサーバー」を開きます。利用可能なサーバーコンポーネントがパネルに表示されます。詳細は <a href=\"#home\">ホームVPNのセクション</a>を参照してください。</td></tr></tbody></table></div><p>完了したら <strong>LuCI → サービス → FoxHole OpenWRT Client → Panel</strong> を開き、 <a href=\"#web\">パネルの初期設定</a>を行ってください。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">インストールと互換性</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">公開リリース</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/CLI.md\" target=\"_blank\" rel=\"noopener noreferrer\">CLIオプション</a></p>"
+      "html": "<aside class=\"note\"><strong>初回インストール。</strong> FoxHole OpenWrt がすでにインストールされている場合は、モバイルアプリのルーター画面を開きます。アプリがルーターとそのバージョンを検出し、認証用の PIN 入力を求めます。</aside>\n    <h3>対話式インストールスクリプト</h3><p>ルーターの LAN に接続したパソコンで、検証済みのリリースのソースを開きます。インストーラーには Bash と OpenSSH が必要です。Windows では Git for Windows を使用してください。</p><p>3 つのプレースホルダーを、<a href=\"#verification\">リリース署名の検証</a>で得たリリースタグと 2 つの SHA-256 値に置き換えます。リリースのソースディレクトリでコマンドを実行してください。</p><h4>macOS / Linux / Git Bash</h4><pre><code class=\"language-sh\">bash tools/foxhole-openwrt-install.sh --release RELEASE_TAG --manifest-sha256 MANIFEST_SHA256 --installer-sha256 INSTALLER_SHA256 --auto</code></pre><h4>Windows PowerShell</h4><pre><code class=\"language-powershell\">&amp; &quot;$env:ProgramFiles\\Git\\bin\\bash.exe&quot; ./tools/foxhole-openwrt-install.sh --release RELEASE_TAG --manifest-sha256 MANIFEST_SHA256 --installer-sha256 INSTALLER_SHA256 --auto</code></pre><h3>手動での検証とインストール</h3><pre><code class=\"language-sh\">(\n  set -eu\n  : &quot;${release_tag:?Complete the signature verification step first}&quot;\n  : &quot;${installer_sha256:?}&quot; &quot;${manifest_sha256:?}&quot;\n  fh_url=https://github.com/foxhole-team/foxhole-openwrt-client\n  fh_url=&quot;$fh_url/releases/download/$release_tag&quot;\n  fh_file=$(mktemp /tmp/foxhole-install.XXXXXX)\n  trap &#x27;rm -f &quot;$fh_file&quot;&#x27; EXIT\n  uclient-fetch -q -T 60 -O &quot;$fh_file&quot; &quot;$fh_url/install.sh&quot;\n  printf &#x27;%s  %s\\n&#x27; &quot;$installer_sha256&quot; &quot;$fh_file&quot; | sha256sum -c -\n  set -- --base-url &quot;$fh_url&quot; --manifest-sha256 &quot;$manifest_sha256&quot;\n  set -- &quot;$@&quot; --hy2 --auto\n  sh &quot;$fh_file&quot; &quot;$@&quot;\n  sh &quot;$fh_file&quot; &quot;$@&quot; --apply\n)</code></pre><p>1回目の実行は、インストールせずに構成を検証します。2回目は <code>--apply</code>を付けて実行すると利用規約が表示されます。条件に同意する場合は <code>y</code>を入力してください。署名、チェックサム、互換性にエラーがある場合は中止してください。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">項目</th><th scope=\"col\">例の変更方法</th></tr></thead><tbody><tr><td>プロトコル</td><td><code>--hy2</code> はHysteria2、 <code>--vless</code> はVLESS、 <code>--wg</code> はWireGuardです。カタログにあれば、複数のモジュールを選択できます。</td></tr><tr><td>保存先</td><td><code>--auto</code> はモードを選択します。 <code>--flash</code> はパッケージをルーターのFLASHメモリーに保存してインストールします。 <code>--ram</code> はRAMに配置するため、再起動後に再ダウンロードが必要です。設定は保持されます。</td></tr><tr><td>着信用VPN</td><td>インストール後に「設定 → ホームVPNサーバー」を開きます。利用可能なサーバーコンポーネントがパネルに表示されます。詳細は <a href=\"#home\">ホームVPNのセクション</a>を参照してください。</td></tr></tbody></table></div><p>完了したら <strong>LuCI → サービス → FoxHole OpenWRT Client → Panel</strong> を開き、 <a href=\"#web\">パネルの初期設定</a>を行ってください。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">インストールと互換性</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">公開リリース</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/CLI.md\" target=\"_blank\" rel=\"noopener noreferrer\">CLIオプション</a></p>"
     },
     {
       "id": "web",
       "nav": "Webパネル",
       "title": "HTML5 Webパネル",
       "intro": "パソコン、iPhone、Androidのブラウザーから直接ルーターを管理できます。",
-      "html": "<ol>\n      <li><strong>パネルを開きます。</strong> 家庭内ネットワークで、LuCI → サービス → FoxHole OpenWRT Client → Panelに進みます。</li>\n      <li><strong>PINを設定します。</strong> 利用規約を読み、自分で6桁のPINを設定してください。工場出荷時のPINはありません。OpenWrtのパスワードとは別のものです。</li>\n      <li><strong>プロファイルを追加します。</strong> 「VPNサーバー」でプロファイルを選択し、「接続」を押します。手動追加用のWebエディターはHysteria2向けです。その他の互換プロファイルは <a href=\"#pairing\">アプリから転送</a>できます。</li>\n      <li><strong>モジュールを確認します。</strong> 利用可能なプロトコルは「ルーターのVPN → プロトコル」でインストールします。</li>\n    </ol><figure class=\"wide-figure\"><img data-screen=\"dashboard\" src=\"assets/screens/en-dashboard-dark.svg\" alt=\"ルーターの統計とVPNプロファイルを表示するFoxHole OpenWrtのWebパネル\" loading=\"lazy\" decoding=\"async\" width=\"1248\" height=\"1040\"><figcaption>ルーターの統計、WANの状態、遅延、発信用VPNプロファイルをひとつのパネルで確認できます。</figcaption></figure><h3>直接アクセス</h3>\n    <p>直接アクセスが許可されている場合は、 <code>/foxhole.html</code> をルーターのWebパネルのアドレスに追加します。例： <code>https://192.168.1.1/foxhole.html</code>。使用中のアドレス、プロトコル、ポートに合わせてください。直接アクセスが無効の場合は、LuCIからパネルを開きます。</p>\n    <h3>ホーム画面のショートカット</h3>\n    <ul>\n      <li><strong>iPhone / Safari：</strong> パネルの直接URLを開き、「共有」→「ホーム画面に追加」を選択します。</li>\n      <li><strong>Android / ブラウザー：</strong> メニューからWebアプリのインストール、またはホーム画面への追加を選びます。項目名はブラウザーによって異なります。</li>\n    </ul>\n    <p>ショートカットから管理するには、スマートフォンから自宅のルーターにアクセスできる必要があります。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">パッケージのドキュメント</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">OpenWrtのソースコード</a></p>"
+      "html": "<ol>\n      <li><strong>パネルを開きます。</strong> 家庭内ネットワークで、LuCI → サービス → FoxHole OpenWRT Client → Panelに進みます。</li>\n      <li><strong>PINを設定します。</strong> 利用規約を読み、自分で6桁のPINを設定してください。工場出荷時のPINはありません。OpenWrtのパスワードとは別のものです。</li>\n      <li><strong>プロファイルを追加します。</strong> 「VPNサーバー」でプロファイルを選択し、「接続」を押します。手動追加用のWebエディターはHysteria2向けです。その他の互換プロファイルは <a href=\"#pairing\">アプリから転送</a>できます。</li>\n      <li><strong>モジュールを確認します。</strong> 利用可能なプロトコルは「ルーターのVPN → プロトコル」でインストールします。</li>\n    </ol><figure class=\"wide-figure\"><fh-app-screen variant=\"dashboard\" aria-label=\"ルーターの統計とVPNプロファイルを表示するFoxHole OpenWrtのWebパネル\"></fh-app-screen><figcaption>ルーターの統計、WANの状態、遅延、発信用VPNプロファイルをひとつのパネルで確認できます。</figcaption></figure><fh-panel-demo></fh-panel-demo><h3>ローカルネットワークからルーターのパネルにアクセスする</h3>\n    <p>ローカルアクセスが有効なら、ルーターの Web パネルの IP アドレスを開きます。例は <code>https://192.168.1.1</code> です。使用するルーターのアドレス、プロトコル、ポートを指定してください。ローカルアクセスが無効なら、LuCI 内でパネルを開きます。</p>\n    <h3>HTML5 アプリをスマートフォンのホーム画面に追加する</h3>\n    <ul>\n      <li><strong>iPhone / Safari：</strong> パネルの直接URLを開き、「共有」→「ホーム画面に追加」を選択します。</li>\n      <li><strong>Android / ブラウザー：</strong> メニューからWebアプリのインストール、またはホーム画面への追加を選びます。項目名はブラウザーによって異なります。</li>\n    </ul>\n    <p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/README.ru.md\" target=\"_blank\" rel=\"noopener noreferrer\">パッケージのドキュメント</a> · <a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">OpenWrtのソースコード</a></p>"
     },
     {
       "id": "android",
-      "nav": "Android",
-      "title": "FoxHole VPNアプリ",
-      "intro": "スマートフォンのVPNと家庭用ルーターの管理を、ひとつのアプリで利用できます。",
-      "html": "<ol>\n      <li><strong>アプリをインストールします。</strong> 端末のアーキテクチャに合ったAPKを公式リリースからダウンロードしてください。接続プロファイルはVPNプロバイダーまたは自分のサーバーから入手します。</li>\n      <li><strong>プロファイルをインポートします。</strong> 「+」を押します。クリップボード、ファイル、QRコード、対応するHTTPSサブスクリプションから選択します。サブスクリプションでは、使用するノードとプロトコルを選んでください。</li>\n      <li><strong>VPNを開始します。</strong> 保存したプロファイルを選び、開始ボタンを押して、AndroidのVPN接続要求を許可します。接続状態を確認し、利用するサイトを開いてください。</li>\n      <li><strong>シナリオを選択します。</strong> 「端末全体」はスマートフォンの通信をVPN経由にします。「プロキシ」では、アプリに「VPN経由」または「VPNなし」のルールを設定します。</li>\n    </ol><figure class=\"phone-figure\"><img data-screen=\"vpn-main\" src=\"assets/screens/en-vpn-main.svg\" alt=\"FoxHole VPNアプリのメイン画面\" loading=\"lazy\" decoding=\"async\" width=\"1391\" height=\"2925\"><figcaption>FoxHole VPNのメイン画面。プロファイル、接続状態、ルーター管理へのクイックアクセスを表示します。</figcaption></figure><aside class=\"note\"><strong>スマートフォンとルーターのルールは別々に設定します。</strong> アプリのシナリオはスマートフォンの通信を制御します。家庭内の他の端末には、 <a href=\"#routing\">ルーターのルーティングルール</a>を使用してください。</aside>\n    <h3>プロファイルとクイックアクセス</h3>\n    <p>ルーターには、対応モジュールがインストールされたVLESS、Hysteria2、WireGuardの互換ノードを転送できます。Clash/mihomoからはサーバーのパラメーターをインポートします。ルーティングはFoxHoleで設定します。</p>\n    <p>設定ではテーマとヘルプボタンの表示を選べます。ホーム画面のウィジェットでVPNの状態を確認し、すばやく接続できます。OpenWrtを開くには、画面上部のルーターアイコンを押してください。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-vpn/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPNをダウンロード</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">アプリのヘルプ</a></p>"
+      "nav": "インタラクティブ操作",
+      "title": "モバイルアプリでのインタラクティブな操作",
+      "intro": "FoxHole VPN または FoxHole Guard でルーター管理画面を開くと、ペアリング済みの FoxHole OpenWrt ルーターを操作できます。インタラクティブなモデルにはルーターの状態と操作ボタンが表示されます。",
+      "html": "<fh-router-tour id=\"router-tour\" tabindex=\"-1\"></fh-router-tour><h3>使い始める</h3><ol>\n      <li><strong>アプリをインストールします。</strong> 公式リリースから端末のアーキテクチャに合う APK をダウンロードします。VPN プロバイダーから接続プロファイルを入手するか、自分のサーバーに VPN を構築します。</li>\n      <li><strong>プロファイルをインポートします。</strong> 「+」をタップし、クリップボード、ファイル、QR コード、または v2raytun 形式の対応 HTTPS サブスクリプションを選びます。</li>\n      <li><strong>VPNを開始します。</strong> 保存したプロファイルを選び、開始ボタンを押して、AndroidのVPN接続要求を許可します。接続状態を確認し、利用するサイトを開いてください。</li>\n      <li><strong>シナリオを選択します。</strong> 「端末全体」はスマートフォンの通信をVPN経由にします。「プロキシ」では、アプリに「VPN経由」または「VPNなし」のルールを設定します。</li>\n    </ol><aside class=\"note\"><strong>スマートフォンとルーターのルールは別々に設定します。</strong> アプリのシナリオはスマートフォンの通信を制御します。家庭内の他の端末には、 <a href=\"#routing\">ルーターのルーティングルール</a>を使用してください。</aside>\n    <h3>プロファイルとクイックアクセス</h3>\n    <p>ルーターには、対応モジュールがインストールされたVLESS、Hysteria2、WireGuardの互換ノードを転送できます。Clash/mihomoからはサーバーのパラメーターをインポートします。ルーティングはFoxHoleで設定します。</p>\n    <p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-vpn/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPNをダウンロード</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">アプリのヘルプ</a></p>"
     },
     {
       "id": "pairing",
       "nav": "アプリからルーターを管理",
       "title": "ペアリングとプロファイルの転送",
       "intro": "スマートフォンを一度パネルに接続すると、ルーターのVPNとプロファイルを管理できます。",
-      "html": "<ol>\n      <li><strong>初回ペアリングを準備します。</strong> パッケージがインストール済みで、PINが設定されている必要があります。ルーターのWi-Fiに接続し、スマートフォンのVPNを一時的に無効にしてください。Androidに求められたらローカルネットワークへのアクセスを許可します。</li>\n      <li><strong>自分のルーターを探します。</strong> 「ルーターを検索」を押すか、ゲートウェイのプライベートアドレスを指定します。「接続」を押し、接続先が自分のルーターであることを確認してPINを入力してください。</li>\n      <li><strong>互換ノードを転送します。</strong> 「管理」→「+」を開き、設定を選んで「転送」を押します。別の方法として、スマートフォンのプロファイルを長押しし、「設定をルーターに送信」を選ぶこともできます。</li>\n      <li><strong>ルーターのVPNを有効にします。</strong> OpenWrt画面で転送した「VPNプロファイル」を選び、「接続」を押します。設定を転送するだけではVPNは開始されません。</li>\n    </ol><figure class=\"phone-figure\"><img data-screen=\"vpn-router\" src=\"assets/screens/en-vpn-router.svg\" alt=\"VPNアプリ内のFoxHole OpenWrt管理画面\" loading=\"lazy\" decoding=\"async\" width=\"945\" height=\"1171\"><figcaption>VPNプロファイル、国別の例外、家庭内端末と着信VPNクライアントの管理。</figcaption></figure><aside class=\"note\"><strong>スマートフォンのVPNを有効にしたまま管理できます。</strong> ペアリング済みのルーターは、その自宅Wi-Fi内であればFoxHole VPNの接続を切らずに管理できます。新規ペアリング時はスマートフォンのVPNを無効にします。</aside>\n    <h3>互換プロファイルの同期</h3>\n    <p>選択したノードを <strong>スマートフォンからルーターへ</strong>転送します。設定を変更したら再度転送し、選択中のプロファイルを確認してください。名前、削除、すべてのサブスクリプションが常時双方向で同期されるわけではありません。</p>\n    <p>プロファイルやサブスクリプションのリンクにはアクセス情報が含まれることがあります。信頼できる相手と端末にのみ共有してください。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">ペアリングと転送</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPNプロジェクト</a></p>"
+      "html": "<ol>\n      <li><strong>初回ペアリングを準備します。</strong> パッケージがインストール済みで、PINが設定されている必要があります。ルーターのWi-Fiに接続し、スマートフォンのVPNを一時的に無効にしてください。Androidに求められたらローカルネットワークへのアクセスを許可します。</li>\n      <li><strong>自分のルーターを探します。</strong> 「ルーターを検索」をタップするか、ゲートウェイのプライベートアドレスを入力します。「接続」をタップし、PIN を入力します。</li>\n      <li><strong>対応する VPN プロファイルを転送します。</strong> 「管理」→「+」を開くと、利用可能な設定が表示されます。必要な設定を選択して「転送」をタップします。端末上のプロファイルを長押しして「設定をルーターに送信」を選ぶこともできます。</li>\n      <li><strong>ルーターのVPNを有効にします。</strong> OpenWrt画面で転送した「VPNプロファイル」を選び、「接続」を押します。設定を転送するだけではVPNは開始されません。</li>\n    </ol><aside class=\"note\"><strong>スマートフォンのVPNを有効にしたまま管理できます。</strong> ホーム Wi-Fi に接続していれば、FoxHole VPN を接続したままペアリング済みのルーターを管理できます。新たにペアリングする場合は、端末の VPN を切断してください。</aside>\n    <h3>互換プロファイルの同期</h3>\n    <p>選択したノードを <strong>スマートフォンからルーターへ</strong>転送します。設定を変更したら再度転送し、選択中のプロファイルを確認してください。名前、削除、すべてのサブスクリプションが常時双方向で同期されるわけではありません。</p>\n    <p>プロファイルやサブスクリプションのリンクにはアクセス情報が含まれることがあります。信頼できる相手と端末にのみ共有してください。</p><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">ペアリングと転送</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">FoxHole VPNプロジェクト</a></p>"
     },
     {
       "id": "routing",
@@ -49,13 +49,13 @@
       "nav": "ゲームはVPNを経由しない",
       "title": "ゲームはVPNを経由しない",
       "intro": "オンラインゲームと、Steamやその他の対応サービスからのダウンロードを、インターネットプロバイダー経由で直接通信させます。",
-      "html": "<p>設定項目 <strong>「ゲームはVPNを経由しない」</strong>を有効にすると、ゲームの接続と、Steamやその他の対応サービスからのゲームのダウンロードがVPNトンネルを迂回します。他の通信は設定したルーティングルールに従います。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">用途</th><th scope=\"col\">使い方</th></tr></thead><tbody><tr><td>オンラインゲーム</td><td>プロバイダーの回線で直接ゲームに接続し、他の用途ではルーターのVPNを引き続き利用できます。</td></tr><tr><td>Steam</td><td>VPNサーバーを通さずに、ゲームを直接ダウンロード、更新できます。</td></tr><tr><td>その他のゲームサービス</td><td>対応サービスには同じ直接接続の経路を使います。ダウンロードのたびにVPNを個別に切り替える必要はありません。</td></tr></tbody></table></div><h3>有効にする手順</h3>\n    <ol>\n      <li><strong>ルーティングを設定します。</strong> ルーターのVPNに接続します。ローカルネットワークのルールを「ネットワーク全体」の範囲で有効にしてください。「VPNを経由しない通信」で、直接接続の対象とする国を選びます。</li>\n      <li><strong>スイッチを有効にします。</strong> FoxHole VPNのOpenWrtセクションでルーターの設定を開き、「ゲームはVPNを経由しない」を有効にします。Webパネルでも同じ操作ができます。</li>\n      <li><strong>ゲームまたはダウンロードを開始します。</strong> ゲームを起動するか、Steamやその他の対応サービスでダウンロードを開始します。すでにゲームやダウンロードが動いていた場合は、接続し直して新しい経路を確認してください。</li>\n    </ol>\n    <aside class=\"note\"><strong>ゲームは直接接続、他の用途はVPN経由。</strong> ルーターのVPNは接続したまま、普段のサイトやアプリを利用できます。端末やサイトごとの経路は <a href=\"#routing\">「ルーティングルール」</a>で設定します。</aside><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">ルーターの設定</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">アプリからの管理</a></p>"
+      "html": "<p>設定項目 <strong>「ゲームはVPNを経由しない」</strong>を有効にすると、ゲームの接続と、Steamやその他の対応サービスからのゲームのダウンロードがVPNトンネルを迂回します。他の通信は設定したルーティングルールに従います。</p><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">用途</th><th scope=\"col\">使い方</th></tr></thead><tbody><tr><td>オンラインゲーム</td><td>プロバイダーの回線で直接ゲームに接続し、他の用途ではルーターのVPNを引き続き利用できます。</td></tr><tr><td>Steam</td><td>VPNサーバーを通さずに、ゲームを直接ダウンロード、更新できます。</td></tr><tr><td>その他のゲームサービス</td><td>対応サービスには同じ直接接続の経路を使います。ダウンロードのたびにVPNを個別に切り替える必要はありません。</td></tr></tbody></table></div><h3>有効にする手順</h3>\n    <ol>\n      <li><strong>ルーティングを設定します。</strong> ルーターのVPNに接続します。ローカルネットワークのルールを「ネットワーク全体」の範囲で有効にしてください。「VPNを経由しない通信」で、直接接続の対象とする国を選びます。</li>\n      <li><strong>スイッチを有効にします。</strong> FoxHole VPN で OpenWrt 画面からルーターの設定を開き、「ゲームを VPN から除外」を有効にします。Web パネルからも同じ設定ができます。</li>\n      <li><strong>ゲームまたはダウンロードを開始します。</strong> ゲームを起動するか、Steamやその他の対応サービスでダウンロードを開始します。すでにゲームやダウンロードが動いていた場合は、接続し直して新しい経路を確認してください。</li>\n    </ol>\n    <aside class=\"note\"><strong>ゲームは直接接続、他の用途はVPN経由。</strong> ルーターのVPNは接続したまま、普段のサイトやアプリを利用できます。端末やサイトごとの経路は <a href=\"#routing\">「ルーティングルール」</a>で設定します。</aside><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client\" target=\"_blank\" rel=\"noopener noreferrer\">ルーターの設定</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn\" target=\"_blank\" rel=\"noopener noreferrer\">アプリからの管理</a></p>"
     },
     {
       "id": "home",
       "nav": "ホームVPN",
       "title": "ホームVPNとスマート接続",
-      "intro": "Hysteria2で外出先から自宅のルーターに接続し、自宅のネットワークとモバイル回線を切り替えられます。",
+      "intro": "モバイル回線などの外部ネットワークから、Hysteria2 で自宅のルーターに接続できます。",
       "html": "<h3>着信用VPNの設定</h3>\n    <ol>\n      <li><strong>パブリックアドレスとUDPを確認します。</strong> ルーターのWANに固定のパブリックIPv4アドレスと、外部から到達できるUDPポートが必要です。プロバイダーにパブリックIPアドレスの提供サービスを確認してください。CGNATは利用できません。別のモデムがアドレスを取得している場合は、ブリッジモードの利用を確認してください。</li>\n      <li><strong>サーバーを有効にします。</strong> 「設定 → ホームVPNサーバー」で案内されたコンポーネントをインストールし、サーバーを有効にします。パブリックIPアドレスを確認してください。</li>\n      <li><strong>クライアントを作成します。</strong> 「VPNクライアント」を開く → プロファイルを作成 →「スマートフォンにインポート」の順に進みます。ブラウザーではリンクとQRコードを利用できます。</li>\n      <li><strong>外部からの接続を確認します。</strong> スマートフォンのWi-Fiを無効にし、モバイル回線でそのプロファイルに接続します。サイトへの接続と、許可されたLANへのアクセスを確認してください。ポートはプロファイルの値を使います。個別クライアントはUDP/14443以降、共有モードはUDP/443を使用します。</li>\n    </ol>\n    <h3>外部ネットワークからの管理</h3>\n    <p>ペアリング済みルーターで <strong>「モバイルネットワーク経由の管理」</strong> を有効にし、そのルーターから直接インポートした信頼済みプロファイルに接続します。パネルには保存済みのプライベートアドレスでアクセスできます。LuCIや管理ポートをインターネットに公開する必要はありません。</p>\n    <h3>スマート接続：自宅と外出先</h3><div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">場面</th><th scope=\"col\">動作</th></tr></thead><tbody><tr><td>有効化</td><td>「ホームVPNサーバー」「モバイルネットワーク経由の管理」「スマート接続」を有効にし、監視通知を許可してください。スマート接続は初期状態では無効です。</td></tr><tr><td>帰宅時</td><td>ルーターがスマートフォンの保護された経路を確認すると、ホームVPNを一時停止します。確認が取れない場合は、スマートフォンのVPNを有効なまま維持します。</td></tr><tr><td>モバイル回線への切り替え</td><td>自宅のWi-Fi接続が切れてから90秒以内に、同じプロファイルが再接続される場合があります。手動操作やプロファイルの変更を行うと切り替えは取り消されます。</td></tr></tbody></table></div><p>スマート接続を確認するには、スマートフォンを「VPN経由」のルールとMACアドレスの紐付けで登録し、ルーターの発信側トンネルが動作している必要があります。ペアリング済みルーターの「スマートフォンにインポート」を使用してください。通常のQRインポートでは信頼関係は作成されません。</p>\n    <aside class=\"note\"><strong>アクセスの取り消し。</strong> ルーターで着信VPNクライアントを削除します。ペアリングの解除で無効になるのは管理アクセスだけです。QRコードとリンクにはクライアントのアクセス情報が含まれます。</aside><p class=\"section-sources\"><a href=\"https://github.com/foxhole-team/foxhole-openwrt-client/blob/main/docs/ARCHITECTURE.md\" target=\"_blank\" rel=\"noopener noreferrer\">着信サーバーとアクセス</a> · <a href=\"https://github.com/foxhole-team/foxhole-vpn/blob/main/app/src/main/res/values-ru/help_content.xml\" target=\"_blank\" rel=\"noopener noreferrer\">アプリのヘルプ</a></p>"
     },
     {
@@ -89,20 +89,16 @@
     "chooseLanguage": "言語を選択",
     "contents": "目次",
     "startGuide": "設定を始める",
-    "downloadPdf": "PDFをダウンロード",
     "platforms": "プラットフォーム",
     "guideNavigation": "ガイドのナビゲーション",
     "searchShort": "ガイド内を検索",
-    "offlineGuide": "オフラインで読むPDF",
-    "downloadNav": "PDFガイド",
     "guideLabel": "ネットワークソフトウェアのインストールと導入",
     "backToTop": "ページ上部へ",
-    "download": "ダウンロード",
     "appearance": "外観",
     "themeDescription": "使いやすいテーマを選んでください。次回の訪問時にも設定が引き継がれます。",
-    "light": "ライト",
-    "dark": "ダーク",
-    "night": "ナイト",
+    "light": "FoxHole Original White",
+    "dark": "FoxHole Original Dark",
+    "night": "FoxHole Original Night",
     "close": "閉じる",
     "searchPlaceholder": "VPN、インストール、Steam…",
     "searchQuery": "検索キーワード",
@@ -114,7 +110,7 @@
     "copied": "コピーしました",
     "copyFailed": "コピーできませんでした。コマンドを手動で選択してください。",
     "preferencesSession": "この設定は現在のブラウザーセッションで適用されます。",
-    "missingContent": "ガイドを読み込めませんでした。下からPDFをダウンロードできます。",
+    "missingContent": "ガイドを読み込めませんでした。",
     "zoom": "画像を拡大：",
     "sectionLink": "このセクションへのリンク",
     "tableLabel": "設定一覧",
@@ -122,17 +118,74 @@
     "heroLine1": "あなたのネットワーク。",
     "heroLine2": "あなたのルール。",
     "heroDescription": "スマートフォンとルーターにVPNを設定。家庭内ネットワークの経路を選び、アプリやブラウザーからまとめて管理できます。",
-    "footerText": "オープンなツール。ネットワークはあなたの手で。",
+    "footerText": "© 2026 FOXHOLE GUIDE. 無断転載を禁じます。",
     "languageBrand": "FOXHOLEガイド",
     "languageTitle": "言語を選択",
     "languageSubtitle": "ガイドの言語を選んでください",
     "logoAlt": "FoxHole",
-    "documentTitle": "FoxHole — ネットワーク設定ガイド",
+    "documentTitle": "FoxHole - ネットワーク設定ガイド",
     "metaDescriptionFallback": "FoxHoleガイド：AndroidとOpenWrtのVPN、家庭内ネットワークのルーティング、ホームVPNサーバー。",
     "noScriptTitle": "ガイド",
-    "noScriptText": "インタラクティブガイドを利用するにはJavaScriptを有効にしてください。PDFは下からダウンロードできます。",
-    "previewPdf": "PDFをプレビュー",
+    "noScriptText": "インタラクティブガイドを開くにはJavaScriptを有効にしてください。",
     "settingsTitle": "設定",
     "saveSettings": "保存"
+  },
+  "routerTour": {
+    "label": "ルーターの各部",
+    "previous": "前の表示",
+    "next": "次の表示",
+    "demo": "デモ",
+    "steps": [
+      {
+        "title": "ディスプレイ",
+        "body": "VPN はトンネルの状態を示します。BYPASS はルーターの設置国向けのローカル通信を VPN から除外する設定の状態を示します。"
+      },
+      {
+        "title": "Wi-Fiアンテナ",
+        "body": "アンテナをタップすると、ネットワーク名、信号強度、セキュリティ、接続台数を確認できます。両方の帯域が利用できる場合、左のアンテナは 2.4 GHz、右は 5 GHz です。"
+      },
+      {
+        "title": "WANポート",
+        "body": "WAN ポートまたはケーブルをタップすると、プロバイダーへの接続方式とポートの詳細が表示されます。LAN ポートまたはケーブルをタップすると、リンク速度と DHCP クライアントの情報を確認できます。ケーブルはリンクが有効なポートに表示されます。"
+      },
+      {
+        "title": "LANポート",
+        "body": "WAN ポートまたはケーブルをタップすると、プロバイダーへの接続方式とポートの詳細が表示されます。LAN ポートまたはケーブルをタップすると、リンク速度と DHCP クライアントの情報を確認できます。ケーブルはリンクが有効なポートに表示されます。"
+      }
+    ],
+    "fields": {
+      "band": "周波数帯",
+      "signal": "信号強度",
+      "security": "暗号化",
+      "clients": "接続台数",
+      "protocol": "プロトコル",
+      "speed": "リンク速度",
+      "dhcp": "DHCPクライアント",
+      "uptime": "ルーターの稼働時間を表示",
+      "vpnTime": "VPN 接続時間を表示",
+      "ghz": "GHz",
+      "cable": "ケーブル",
+      "chassis": "筐体"
+    },
+    "actions": {
+      "radio24": "左のアンテナをタップすると、2.4 GHz ネットワークの名前、信号強度、接続台数が表示されます。",
+      "radio5": "右のアンテナをタップすると、5 GHz ネットワークの名前、信号強度、接続台数が表示されます。",
+      "reboot": "REBOOT をタップすると再起動の確認画面が開きます。",
+      "reset": "RESET を 2 秒間長押しすると、ペアリング解除の確認画面が開きます。",
+      "clock": "稼働時間表示",
+      "clockHelp": "小さい画面をタップすると、ルーターの稼働時間と VPN の接続時間が切り替わります。"
+    },
+    "partNotes": {
+      "lcd": "VPN はトンネルの状態を示します。BYPASS はルーターの設置国向けのローカル通信を VPN から除外する設定の状態を示します。",
+      "radio": "アンテナをタップすると、ネットワーク名、信号強度、セキュリティ、接続台数を確認できます。両方の帯域が利用できる場合、左のアンテナは 2.4 GHz、右は 5 GHz です。",
+      "radio24": "左のアンテナをタップすると、2.4 GHz ネットワークの名前、信号強度、接続台数が表示されます。",
+      "radio5": "右のアンテナをタップすると、5 GHz ネットワークの名前、信号強度、接続台数が表示されます。",
+      "ports": "LAN ポートをタップすると、リンク速度と DHCP クライアントが表示されます。",
+      "wan": "WAN ポートをタップすると、インターネット接続の詳細が表示されます。",
+      "clock": "小さい画面をタップすると、ルーターの稼働時間と VPN の接続時間が切り替わります。",
+      "reboot": "REBOOT をタップすると再起動の確認画面が開きます。",
+      "reset": "RESET を 2 秒間長押しすると、ペアリング解除の確認画面が開きます。",
+      "body": "本体を左右にスワイプしてルーターを回転させます。本体をタップすると既定の表示に戻ります。"
+    }
   }
 }

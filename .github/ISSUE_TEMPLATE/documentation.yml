@@ -6,7 +6,7 @@ body:
   - type: input
     id: location
     attributes:
-      label: Page, section, or PDF page
+      label: Page or section
       placeholder: Include the language and a link or filename.
     validations:
       required: true

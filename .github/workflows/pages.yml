@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check local links, translations and downloads
+      - name: Check local links, translations and assets
         run: python3 scripts/check_site.py
 
       - name: Configure GitHub Pages

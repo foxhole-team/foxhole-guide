@@ -12,7 +12,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/languages-8-f68b3d?style=flat-square" alt="8 languages">
-  <img src="https://img.shields.io/badge/PDF_guides-24-f68b3d?style=flat-square" alt="24 PDF guides">
   <img src="https://img.shields.io/badge/themes-3-f68b3d?style=flat-square" alt="3 themes">
 </p>
 
@@ -26,18 +25,31 @@
   <a href="https://github.com/foxhole-team/foxhole-db"><img src="assets/readme/repo-db.svg" alt="FoxHole DB" width="144" height="40"></a>
 </p>
 
-## PDF guides
+## App screens in READMEs
 
-| Language | Light | Dark | Night |
-| --- | :---: | :---: | :---: |
-| 🇬🇧 English | <a href="downloads/FoxHole-Guide-en-light.pdf"><img src="assets/readme/pdf-light.svg" alt="English PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-en-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="English PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-en-night.pdf"><img src="assets/readme/pdf-night.svg" alt="English PDF — Night" width="176" height="40"></a> |
-| 🇷🇺 Russian | <a href="downloads/FoxHole-Guide-ru-light.pdf"><img src="assets/readme/pdf-light.svg" alt="Russian PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-ru-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="Russian PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-ru-night.pdf"><img src="assets/readme/pdf-night.svg" alt="Russian PDF — Night" width="176" height="40"></a> |
-| 🇩🇪 German | <a href="downloads/FoxHole-Guide-de-light.pdf"><img src="assets/readme/pdf-light.svg" alt="German PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-de-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="German PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-de-night.pdf"><img src="assets/readme/pdf-night.svg" alt="German PDF — Night" width="176" height="40"></a> |
-| 🇫🇷 French | <a href="downloads/FoxHole-Guide-fr-light.pdf"><img src="assets/readme/pdf-light.svg" alt="French PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-fr-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="French PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-fr-night.pdf"><img src="assets/readme/pdf-night.svg" alt="French PDF — Night" width="176" height="40"></a> |
-| 🇪🇸 Spanish | <a href="downloads/FoxHole-Guide-es-light.pdf"><img src="assets/readme/pdf-light.svg" alt="Spanish PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-es-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="Spanish PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-es-night.pdf"><img src="assets/readme/pdf-night.svg" alt="Spanish PDF — Night" width="176" height="40"></a> |
-| 🇯🇵 Japanese | <a href="downloads/FoxHole-Guide-ja-light.pdf"><img src="assets/readme/pdf-light.svg" alt="Japanese PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-ja-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="Japanese PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-ja-night.pdf"><img src="assets/readme/pdf-night.svg" alt="Japanese PDF — Night" width="176" height="40"></a> |
-| 🇨🇳 Simplified Chinese | <a href="downloads/FoxHole-Guide-zh-CN-light.pdf"><img src="assets/readme/pdf-light.svg" alt="Simplified Chinese PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-zh-CN-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="Simplified Chinese PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-zh-CN-night.pdf"><img src="assets/readme/pdf-night.svg" alt="Simplified Chinese PDF — Night" width="176" height="40"></a> |
-| 🇸🇦 Arabic | <a href="downloads/FoxHole-Guide-ar-light.pdf"><img src="assets/readme/pdf-light.svg" alt="Arabic PDF — Light" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-ar-dark.pdf"><img src="assets/readme/pdf-dark.svg" alt="Arabic PDF — Dark" width="176" height="40"></a> | <a href="downloads/FoxHole-Guide-ar-night.pdf"><img src="assets/readme/pdf-night.svg" alt="Arabic PDF — Night" width="176" height="40"></a> |
+The guide renders the Guard, VPN and OpenWrt examples from HTML, with shared language and palette settings. Update the matching components under `assets/app-screens/` along with visible app changes. To refresh the labels, map geometry and artwork from the source checkouts, run:
+
+```sh
+python3 scripts/build_screen_data.py --vpn /path/to/vpn --guard /path/to/guard --openwrt /path/to/openwrt --output assets/app-screens
+```
+
+Export a PNG from the same component when a repository README needs an image. Node.js 22+ and local Chromium, Brave or Google Chrome are required.
+
+```sh
+node scripts/export_screen.mjs --screen vpn-main --lang ru --theme dark --out vpn-ru.png
+```
+
+Available screens are `vpn-main`, `vpn-router-full`, `guard-main`, `guard-router` and `dashboard`. Use `--help` for palette, accent and browser options. Keep approved exports in the Guide repository and link each consuming README to the image at a published Guide commit. Link the image to the interactive guide. Store screenshots supplied by the owner remain independent of these generated examples.
+
+Guard and VPN load the published Guide over HTTPS from GitHub Pages and reuse its public resources for up to seven days. Their only local Guide UI is the themed preloader. When the device is offline, it shows an offline message until internet access returns. Site changes can be reviewed locally before publication.
+
+The interactive demo reuses the OpenWrt web panel with an in-memory data adapter. Rebuild its pack from the matching OpenWrt source checkout:
+
+```sh
+python3 scripts/build_panel_demo.py --openwrt /path/to/openwrt --output assets/panel-demo --qr-svg scripts/panel-demo-qr.svg
+```
+
+To share the entire guide as a single offline HTML file, run `python3 scripts/export_html.py /path/outside/the/checkout/guide.html`.
 
 ## Repository
 
@@ -45,8 +57,7 @@
 | --- | --- |
 | `index.html`, `styles.css`, `app.js` | Website and interface |
 | `content/` | Guide text in eight languages |
-| `assets/` | Brand assets, screenshots, fonts and PDF previews |
-| `downloads/` | PDF guides in three themes |
+| `assets/` | Brand assets, HTML app previews, router model, reference screenshots and fonts |
 | `scripts/`, `.github/` | Project utilities and workflows |
 
 [Code licence](LICENSE) · [Asset and font notices](THIRD_PARTY_NOTICES.md)

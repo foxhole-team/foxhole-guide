@@ -6,7 +6,7 @@ The original website implementation is covered by `LICENSE`. Bundled assets reta
 
 FoxHole logos, application screenshots and manuals are included for the project's own guide at the project author's request. They are not stock assets and are not relicensed by the website-code MIT licence.
 
-`assets/images/foxhole-animated.gif` is the unmodified animated mascot from the [FoxHole Guard README](https://github.com/foxhole-team/foxhole-guard/blob/main/media/fhg.gif), Git blob `90da6b94618ab313cc3019d568178a840fc9f4ac`.
+`assets/images/foxhole-animated.gif` shows the monochrome breathing animation rendered from the approved FoxHole character art and rig. The theme variants use a garment mask to recolor coat details while retaining the original fur.
 
 Primary project sources:
 
@@ -28,7 +28,11 @@ The dark and light complete router screenshots were supplied by the project auth
 
 Their exact Git blob and SHA256 hashes are recorded alongside the assets. Russian content uses Russian screenshots, and other translations use English screenshots. Captions and image descriptions are translated separately. The night dashboard, VPN main and complete VPN router views use their own night captures. Other night mobile views use the dark captures in grayscale.
 
-The colour and monochrome logos are in `assets/images/`, alongside site icons and a social-preview card composed from the project's branding and application screenshot. The 24 manuals in `downloads/` cover eight languages and the dark, light and night themes. Their preview covers are in `assets/previews/`.
+The colour and monochrome logos are in `assets/images/`, alongside site icons and a social-preview card composed from the project's branding and application screenshot.
+
+## Interactive router model
+
+The guide uses the four-port router model bundled with the FoxHole Android apps, licensed under GPL-3.0-or-later. The offline viewer embeds the model in `assets/router-tour/router-model.js`. The accompanying [model licence](assets/router-tour/MODEL-LICENSE.txt) is included with the viewer. The network readings shown in its callouts are demonstration values.
 
 ## Fonts
 
@@ -45,8 +49,24 @@ Font software is served locally from `assets/fonts/`; the site does not fetch fo
 
 The font software is distributed under the SIL Open Font License, Version 1.1. The accompanying Arabic and CJK notices are the complete notices from the installed font packages; they also describe packaging files and their separate terms. Those packaging notices do not change the OFL licence of the font software.
 
-Web fonts were converted from the original font software to WOFF or WOFF2. The Arabic, Japanese and Simplified Chinese WOFF2 files are subsets prepared for the bundled guide. Preserve the accompanying notices. When introducing characters absent from a subset, regenerate the subset from the licensed original or supply a complete licensed font. PDF files embed the fonts used for their text.
+Web fonts were converted from the original font software to WOFF or WOFF2. The Arabic, Japanese and Simplified Chinese WOFF2 files are subsets prepared for the bundled guide. Preserve the accompanying notices. When introducing characters absent from a subset, regenerate the subset from the licensed original or supply a complete licensed font.
 
 ## External links
 
 Links to GitHub, OpenWrt documentation and project repositories lead to external websites. Those services are not bundled with this static site.
+
+## Omarchy palettes
+
+The Omarchy color palettes use the MIT license. See [the bundled notice](assets/omarchy-palette-license.txt).
+
+## HTML screen previews
+
+The HTML previews use icon paths from [Tabler Icons](https://github.com/tabler/tabler-icons) under the [MIT licence](assets/app-screens/Tabler-MIT.txt). The globe and map use [Natural Earth](https://www.naturalearthdata.com/) [public-domain map data](assets/app-screens/NaturalEarth-PUBLIC-DOMAIN.txt). The displayed VPN connections and network readings are examples.
+
+## OpenWrt demo panel
+
+The guide includes the FoxHole OpenWrt panel with a local demonstration adapter. The [panel licence](assets/panel-demo/OPENWRT-LICENSE.txt) and [asset notices](assets/panel-demo/ASSET-NOTICES.txt) accompany the demo.
+
+## VPN home star field
+
+The Guide projects the same Yale Bright Star Catalogue sky used on the Android VPN home screen. Its stellar positions and magnitudes come from the fifth revised edition distributed by NASA HEASARC. [Catalogue description](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)

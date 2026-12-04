@@ -1,5 +1,5 @@
 name: Translation correction
-description: Improve a translation in the website or PDF guide.
+description: Improve a translation on the guide website.
 title: "[Translation]: "
 labels: ["documentation"]
 body:
@@ -21,7 +21,7 @@ body:
   - type: input
     id: location
     attributes:
-      label: Page, section, or PDF page
+      label: Page or section
       placeholder: Link or filename and the affected heading or control
     validations:
       required: true

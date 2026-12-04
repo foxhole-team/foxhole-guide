@@ -1,5 +1,5 @@
 name: Website bug
-description: Report a problem with the guide website or PDF downloads.
+description: Report a problem with the guide website.
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -7,7 +7,7 @@ body:
     id: location
     attributes:
       label: Page or section
-      placeholder: Page URL, section heading, or PDF filename
+      placeholder: Page URL or section heading
     validations:
       required: true
   - type: input

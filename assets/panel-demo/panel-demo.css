@@ -1,0 +1,14 @@
+fh-panel-demo{display:flex;justify-content:center;min-width:0;margin:12px 0 26px}
+.fh-panel-open,.fh-panel-close{line-height:1.35;font-family:inherit;font-size:.95rem;font-weight:600;color:var(--text);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.fh-panel-open{display:flex;align-items:center;justify-content:center;gap:.6em;min-height:44px;padding:9px 18px;color:var(--accent);background:var(--accent-soft)}
+.fh-panel-open:before{content:'';width:.95em;height:.72em;border:1.6px solid currentColor;border-radius:2px;box-shadow:inset 0 2px 0 currentColor}
+.fh-panel-open:hover{border-color:var(--accent)}.fh-panel-open:focus-visible,.fh-panel-close:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.fh-panel-dialog{position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:0;width:min(1220px,96vw);height:min(900px,92dvh);max-width:100vw;max-height:100dvh;border:1px solid var(--border);border-radius:15px;background:var(--bg);color:var(--text);overflow:hidden}
+.fh-panel-dialog[open]{display:flex;flex-direction:column}.fh-panel-dialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
+.fh-panel-bar{display:flex;align-items:center;justify-content:space-between;flex:none;padding:4px 5px 4px 14px;background:var(--surface);border-bottom:1px solid var(--border);gap:10px}
+.fh-panel-bar strong{font-family:inherit;font-size:.85rem;color:var(--text)}
+.fh-panel-close{width:40px;height:40px;background:transparent;border-color:transparent;font:400 25px/1 sans-serif}.fh-panel-close:hover{background:var(--raised)}
+.fh-panel-dialog iframe{display:block;width:100%;min-height:0;flex:1;border:0;background:var(--bg)}
+@media(max-width:640px){.fh-panel-dialog{width:100%;height:100dvh;border:0;border-radius:0}.fh-panel-bar{padding-top:max(4px,env(safe-area-inset-top))}}
+
+.fh-panel-loading{margin:auto;padding:18px;text-align:center;color:var(--muted);font-size:.95rem}.fh-panel-loading button{display:block;margin:12px auto;padding:9px 16px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer}

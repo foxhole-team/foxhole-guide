@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0a08">
   <meta name="description" content="Руководство FoxHole: VPN на Android и OpenWrt, маршрутизация домашней сети и домашний VPN-сервер.">
   <meta name="color-scheme" content="dark light">
-  <title>FoxHole — руководство по настройке сети</title>
+  <title>FoxHole - руководство по настройке сети</title>
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" sizes="any">
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png" sizes="180x180">
@@ -18,8 +18,8 @@
   <link rel="canonical" href="./" data-deploy-url="">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FoxHole Guide">
-  <meta property="og:title" content="FoxHole Guide — VPN · OpenWrt · Android">
-  <meta property="og:description" content="Your network. Your rules. Setup guides in eight languages, screenshots and PDFs for FoxHole VPN, Guard and OpenWrt.">
+  <meta property="og:title" content="FoxHole Guide - VPN · OpenWrt · Android">
+  <meta property="og:description" content="Your network. Your rules. Explore FoxHole VPN, Guard and OpenWrt in eight languages with interactive app screens and a 3D router.">
   <meta property="og:url" content="./" data-deploy-url="">
   <meta property="og:image" content="assets/images/social-card.png" data-deploy-url="assets/images/social-card.png">
   <meta property="og:image:type" content="image/png">
@@ -35,8 +35,8 @@
   <meta property="og:locale:alternate" content="zh_CN">
   <meta property="og:locale:alternate" content="ar_SA">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="FoxHole Guide — VPN · OpenWrt · Android">
-  <meta name="twitter:description" content="Your network. Your rules. Setup guides in eight languages, screenshots and PDFs for FoxHole VPN, Guard and OpenWrt.">
+  <meta name="twitter:title" content="FoxHole Guide - VPN · OpenWrt · Android">
+  <meta name="twitter:description" content="Your network. Your rules. Explore FoxHole VPN, Guard and OpenWrt in eight languages with interactive app screens and a 3D router.">
   <meta name="twitter:image" content="assets/images/social-card.png" data-deploy-url="assets/images/social-card.png">
   <meta name="twitter:image:alt" content="FoxHole Guide: the fox logo and VPN app in a phone, surrounded by stars and orbiting planets.">
   <link rel="preload" as="font" href="assets/fonts/tiny5.woff" type="font/woff" crossorigin>
@@ -54,15 +54,175 @@
       const saved = read('fh-guide-lang');
       const browser = [...(navigator.languages || []), navigator.language].map(browserLanguage).find(Boolean);
       const language = supported.includes(requested) ? requested : supported.includes(saved) ? saved : browser || 'en';
-      const savedTheme = read('fh-guide-theme');
+      const params = new URLSearchParams(location.search);
+      const nativeClient = navigator.userAgent.includes('FoxHoleGuideWebView/');
+      const nativeGuide = document.documentElement.dataset.nativeGuide === 'true' || params.get('embed') === 'native' || nativeClient;
+      if (nativeGuide) document.documentElement.dataset.nativeGuide = 'true';
+      document.documentElement.dataset.screenFont = params.get('screenFont') === 'mono' ? 'mono' : 'tiny5';
+      document.documentElement.dataset.screenStyle = nativeClient && params.get('screenStyle') === 'outline' ? 'outline' : 'material';
+      const suppliedTheme = params.get('theme');
+      const choices = ['light','dark','night'];
+      const named = [
+        {
+          "id": "foxhole.mint-arcade-night",
+          "base": "dark",
+          "name": "Mint Arcade Night",
+          "swatch": [
+            "#1B1E34",
+            "#FFEB99",
+            "#ABE0C5"
+          ]
+        },
+        {
+          "id": "foxhole.mint-arcade-day",
+          "base": "light",
+          "name": "Mint Arcade Day",
+          "swatch": [
+            "#ABE0C5",
+            "#1B1E34",
+            "#355D68"
+          ]
+        },
+        {
+          "id": "omarchy.catppuccin-mocha",
+          "base": "dark",
+          "name": "Catppuccin Mocha",
+          "swatch": [
+            "#1E1E2E",
+            "#CDD6F4",
+            "#8FB8FA"
+          ]
+        },
+        {
+          "id": "omarchy.everforest",
+          "base": "dark",
+          "name": "Everforest",
+          "swatch": [
+            "#2D353B",
+            "#D3C6AA",
+            "#85BEB7"
+          ]
+        },
+        {
+          "id": "omarchy.white",
+          "base": "light",
+          "name": "White",
+          "swatch": [
+            "#FFFFFF",
+            "#000000",
+            "#686868"
+          ]
+        },
+        {
+          "id": "omarchy.flexoki-light",
+          "base": "light",
+          "name": "Flexoki Light",
+          "swatch": [
+            "#FFFCF0",
+            "#100F0F",
+            "#205EA6"
+          ]
+        },
+        {
+          "id": "omarchy.catppuccin-latte",
+          "base": "light",
+          "name": "Catppuccin Latte",
+          "swatch": [
+            "#EFF1F5",
+            "#4C4F69",
+            "#1B5AD9"
+          ]
+        },
+        {
+          "id": "omarchy.rose-pine-dawn",
+          "base": "light",
+          "name": "Rosé Pine Dawn",
+          "swatch": [
+            "#FAF4ED",
+            "#575279",
+            "#406F77"
+          ]
+        },
+        {
+          "id": "omarchy.tokyo-night",
+          "base": "dark",
+          "name": "Tokyo Night",
+          "swatch": [
+            "#1A1B26",
+            "#A9B1D6",
+            "#7AA2F7"
+          ]
+        },
+        {
+          "id": "omarchy.nord",
+          "base": "dark",
+          "name": "Nord",
+          "swatch": [
+            "#2E3440",
+            "#D8DEE9",
+            "#A7BED4"
+          ]
+        },
+        {
+          "id": "omarchy.gruvbox",
+          "base": "dark",
+          "name": "Gruvbox",
+          "swatch": [
+            "#282828",
+            "#D4BE98",
+            "#9BC1B8"
+          ]
+        }
+      ];
+      window.FH_GUIDE_THEMES = [...choices.map(id => ({id,base:id})), ...named];
+      const hasUrlAppearance = choices.includes(suppliedTheme) || named.some(item=>item.id===params.get('palette'));
+      const embedded = supported.includes(requested) && hasUrlAppearance;
+      const savedTheme = hasUrlAppearance ? suppliedTheme : read('fh-guide-theme');
+      const paletteId = hasUrlAppearance ? params.get('palette') : read('fh-guide-palette');
+      const palette = savedTheme !== 'night' && named.find(item=>item.id===paletteId);
+      const base = palette ? palette.base : choices.includes(savedTheme) ? savedTheme
+        : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      const accent = hasUrlAppearance ? params.get('accent') : read('fh-guide-accent');
+      if (palette) document.documentElement.dataset.palette = palette.id;
+      if (palette && ['mint','gold','coral','blue'].includes(accent)) document.documentElement.dataset.accent = accent;
       const layout = document.documentElement.dataset;
+      if (nativeGuide && params.get('foxFur') === 'natural') layout.foxFur = 'natural';
+      if (!palette && ['mint','coral','gold','blue'].includes(accent)) layout.foxAccent = accent;
       layout.sidebarCollapsed = read('fh-guide-sidebar-collapsed') === 'true';
       layout.mobileHeaderCollapsed = read('fh-guide-header-collapsed') === 'true';
       layout.headerCollapsed = matchMedia('(min-width: 901px)').matches ? layout.sidebarCollapsed : layout.mobileHeaderCollapsed;
       document.documentElement.lang = language;
       document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-      document.documentElement.dataset.theme = ['light','dark','night'].includes(savedTheme) ? savedTheme : 'dark';
-      if (supported.includes(saved) && ['light','dark','night'].includes(savedTheme)) {
+      document.documentElement.dataset.theme = base;
+      const appLaunch = nativeGuide || params.get('embed') === 'app';
+      const configured = supported.includes(saved) && choices.includes(savedTheme);
+      let portalSeen = read('fh-guide-portal-seen');
+      if (!portalSeen) { try { portalSeen = sessionStorage.getItem('fh-guide-portal-seen'); } catch (_) {} }
+      const firstVisit = !appLaunch && !configured && !portalSeen;
+      // The Android preloader already covers the network fetch and first paint.
+      if (nativeGuide && params.get('nativePreloaded') === '1' && hasUrlAppearance) {
+        layout.appLaunch = 'true';
+        layout.startup = 'ready';
+        return;
+      }
+      if (appLaunch) {
+        layout.appLaunch = 'true';
+        const colors = [['loaderBg','--bg'],['loaderInk','--text'],['loaderAccent','--accent']];
+        const rules = colors.flatMap(([key, variable]) => {
+          const color = params.get(key);
+          return /^#[a-f\d]{6}$/i.test(color || '') ? [variable + ':' + color] : [];
+        });
+        if (rules.length) {
+          const override = document.createElement('style');
+          override.textContent = '#startup-preloader{' + rules.join(';') + '}';
+          document.head.append(override);
+        }
+      }
+      const showPortal = firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (showPortal) layout.welcomePortal = 'pending';
+      if (firstVisit && !showPortal) { try { localStorage.setItem('fh-guide-portal-seen','1'); } catch (_) {} }
+      if (appLaunch || embedded || configured) layout.skipStartupSettings = 'true';
+      if (!appLaunch && !showPortal && (embedded || configured)) {
         document.documentElement.dataset.startup = 'ready';
         return;
       }
@@ -81,7 +241,17 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assets/fox-coat.css">
+  <link rel="stylesheet" href="assets/portal/welcome.css">
   <script src="assets/content.js" defer></script>
+  <link rel="stylesheet" href="assets/router-tour/router-tour.css">
+  <script src="assets/router-tour/router-model.js" defer></script>
+  <script src="assets/router-tour/router-tour.js" defer></script>
+  <link rel="stylesheet" href="assets/app-screens/app-screens.css">
+  <script src="assets/app-screens/screen-data.js" defer></script>
+  <script src="assets/app-screens/app-screens.js" defer></script>
+  <link rel="stylesheet" href="assets/panel-demo/panel-demo.css">
+  <script src="assets/panel-demo/panel-demo.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -89,6 +259,7 @@
     <div class="startup-nebula" aria-hidden="true"></div>
     <div class="startup-constellation" aria-hidden="true"><i style="--star-x:7%;--star-y:17%;--star-size:1px;--star-delay:-0s"></i><i style="--star-x:13%;--star-y:32%;--star-size:1.5px;--star-delay:-1s"></i><i style="--star-x:5%;--star-y:72%;--star-size:1px;--star-delay:-2s"></i><i style="--star-x:11%;--star-y:91%;--star-size:1.3px;--star-delay:-3s"></i><i style="--star-x:22%;--star-y:9%;--star-size:1.2px;--star-delay:-4s"></i><i style="--star-x:18%;--star-y:52%;--star-size:2px;--star-delay:-5s"></i><i style="--star-x:24%;--star-y:66%;--star-size:1px;--star-delay:-6s"></i><i style="--star-x:30%;--star-y:29%;--star-size:1.4px;--star-delay:-7s"></i><i style="--star-x:35%;--star-y:14%;--star-size:1px;--star-delay:-8s"></i><i style="--star-x:37%;--star-y:82%;--star-size:1.5px;--star-delay:-9s"></i><i style="--star-x:27%;--star-y:92%;--star-size:1px;--star-delay:-10s"></i><i style="--star-x:44%;--star-y:5%;--star-size:1px;--star-delay:-0s"></i><i style="--star-x:48%;--star-y:22%;--star-size:1.3px;--star-delay:-1s"></i><i style="--star-x:53%;--star-y:13%;--star-size:1.6px;--star-delay:-2s"></i><i style="--star-x:59%;--star-y:37%;--star-size:1px;--star-delay:-3s"></i><i style="--star-x:63%;--star-y:6%;--star-size:1px;--star-delay:-4s"></i><i style="--star-x:69%;--star-y:25%;--star-size:2px;--star-delay:-5s"></i><i style="--star-x:76%;--star-y:12%;--star-size:1px;--star-delay:-6s"></i><i style="--star-x:88%;--star-y:23%;--star-size:1.2px;--star-delay:-7s"></i><i style="--star-x:95%;--star-y:9%;--star-size:1.4px;--star-delay:-8s"></i><i style="--star-x:93%;--star-y:42%;--star-size:1px;--star-delay:-9s"></i><i style="--star-x:83%;--star-y:51%;--star-size:1.7px;--star-delay:-10s"></i><i style="--star-x:74%;--star-y:73%;--star-size:1.1px;--star-delay:-0s"></i><i style="--star-x:91%;--star-y:83%;--star-size:1.6px;--star-delay:-1s"></i><i style="--star-x:81%;--star-y:94%;--star-size:1px;--star-delay:-2s"></i><i style="--star-x:65%;--star-y:88%;--star-size:1.4px;--star-delay:-3s"></i><i style="--star-x:56%;--star-y:76%;--star-size:1px;--star-delay:-4s"></i><i style="--star-x:49%;--star-y:94%;--star-size:1.5px;--star-delay:-5s"></i><i style="--star-x:40%;--star-y:65%;--star-size:1px;--star-delay:-6s"></i><i style="--star-x:29%;--star-y:44%;--star-size:1.4px;--star-delay:-7s"></i><i style="--star-x:4%;--star-y:47%;--star-size:1.5px;--star-delay:-8s"></i><i style="--star-x:96%;--star-y:65%;--star-size:1.2px;--star-delay:-9s"></i><i style="--star-x:16%;--star-y:79%;--star-size:1.6px;--star-delay:-10s"></i><i style="--star-x:58%;--star-y:59%;--star-size:1px;--star-delay:-0s"></i><i style="--star-x:72%;--star-y:44%;--star-size:1.3px;--star-delay:-1s"></i><i style="--star-x:44%;--star-y:48%;--star-size:1px;--star-delay:-2s"></i></div>
     <div class="startup-loader-content">
+      <canvas id="welcome-portal" width="252" height="280" hidden aria-hidden="true"></canvas>
       <div class="startup-emblem" aria-hidden="true">
         <span class="startup-orbit startup-orbit-one"><i></i></span><span class="startup-orbit startup-orbit-two"><i></i></span>
         <img class="logo-color" src="assets/images/logo-color.webp" alt="" width="112" height="112" fetchpriority="high">
@@ -109,7 +280,7 @@
     </div>
     <div class="startup-field preference-control">
       <label id="startup-theme-field-label" data-i18n="appearance">Оформление</label>
-      <button type="button" id="startup-theme-trigger" class="preference-trigger startup-preference-trigger" data-dropdown="startup-theme-menu" aria-haspopup="menu" aria-controls="startup-theme-menu" aria-expanded="false" aria-labelledby="startup-theme-field-label startup-theme-label"><span class="theme-choice-icon"><svg aria-hidden="true"><use id="startup-theme-icon" href="#icon-moon"/></svg></span><span id="startup-theme-label">Тёмная</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+      <button type="button" id="startup-theme-trigger" class="preference-trigger startup-preference-trigger" data-dropdown="startup-theme-menu" aria-haspopup="menu" aria-controls="startup-theme-menu" aria-expanded="false" aria-labelledby="startup-theme-field-label startup-theme-label"><span class="theme-choice-icon"><svg aria-hidden="true"><use id="startup-theme-icon" href="#icon-moon"/></svg></span><span id="startup-theme-label">FoxHole Original Dark</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
       <div id="startup-theme-menu" class="preference-menu startup-preference-menu" role="menu" aria-labelledby="startup-theme-trigger" hidden><div id="startup-theme-options" role="presentation"></div></div>
     </div>
     <button type="button" id="startup-save" class="button button-primary startup-save"><svg aria-hidden="true"><use href="#icon-check"/></svg><span data-i18n="saveSettings">Сохранить</span></button>
@@ -131,19 +302,16 @@
         </div>
         <nav id="header-actions" class="header-actions" aria-label="Настройки сайта" data-i18n-aria="siteControls">
           <div class="preference-control">
-            <button type="button" id="appearance-button" class="preference-trigger theme-trigger" data-dropdown="appearance-menu" aria-haspopup="menu" aria-controls="appearance-menu" aria-expanded="false" aria-label="Выбрать тему" data-i18n-aria="chooseTheme"><svg aria-hidden="true"><use id="current-theme-icon" href="#icon-moon"/></svg><span id="current-theme-name" class="preference-current-name">Тёмная</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+            <button type="button" id="appearance-button" class="preference-trigger theme-trigger" data-dropdown="appearance-menu" aria-haspopup="menu" aria-controls="appearance-menu" aria-expanded="false" aria-label="Выбрать тему" data-i18n-aria="chooseTheme"><svg aria-hidden="true"><use id="current-theme-icon" href="#icon-moon"/></svg><span id="current-theme-name" class="preference-current-name">FoxHole Original Dark</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
             <div id="appearance-menu" class="preference-menu appearance-menu" role="menu" aria-labelledby="appearance-button" hidden>
               <div class="preference-menu-heading" role="presentation" data-i18n="appearance">Оформление</div>
-              <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="light" aria-checked="false" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-sun"/></svg></span><strong data-i18n="light">Светлая</strong><span class="theme-palette palette-light" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
-              <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="dark" aria-checked="true" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-moon"/></svg></span><strong data-i18n="dark">Тёмная</strong><span class="theme-palette palette-dark" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
-              <button type="button" class="preference-option theme-choice" role="menuitemradio" data-set-theme="night" aria-checked="false" tabindex="-1"><span class="theme-choice-icon"><svg aria-hidden="true"><use href="#icon-eclipse"/></svg></span><strong data-i18n="night">Ночь</strong><span class="theme-palette palette-night" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>
+              <div id="appearance-options" role="presentation"></div>
             </div>
           </div>
           <div class="preference-control">
             <button type="button" id="language-button" class="preference-trigger language-button" data-dropdown="language-menu" aria-haspopup="menu" aria-controls="language-menu" aria-expanded="false" aria-label="Выбрать язык" data-i18n-aria="chooseLanguage"><span id="current-language-flag" class="country-flag" aria-hidden="true"></span><span id="current-language">RU</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
             <div id="language-menu" class="preference-menu language-menu" role="menu" aria-labelledby="language-button" hidden><div class="preference-menu-heading" role="presentation" data-i18n="chooseLanguage">Выбрать язык</div><div class="language-options" role="presentation"></div></div>
           </div>
-          <a class="header-pdf button button-small" href="#downloads"><svg aria-hidden="true"><use href="#icon-download"/></svg><span>PDF</span></a>
           <button type="button" class="icon-button mobile-menu" data-open="contents-dialog" aria-label="Оглавление" data-i18n-aria="contents"><svg aria-hidden="true"><use href="#icon-menu"/></svg></button>
         </nav>
         <div class="reading-progress" aria-hidden="true"><div id="reading-progress-fill"></div></div>
@@ -159,7 +327,6 @@
         <p class="hero-description" data-i18n="heroDescription">Настрой VPN на телефоне и роутере. Выбери маршруты для домашней сети. Управляй всем из одного приложения или браузера.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#install"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="startGuide">Инструкция</span></a>
-          <a class="button button-secondary" href="#downloads"><svg aria-hidden="true"><use href="#icon-download"/></svg><span data-i18n="downloadPdf">Скачать PDF</span></a>
         </div>
         <div class="hero-platforms" aria-label="Платформы" data-i18n-aria="platforms"><span>Android</span><span>OpenWrt</span><span>HTML5</span><span>RUST</span></div>
       </div>
@@ -167,14 +334,44 @@
         <div class="hero-space">
           <div class="space-glow"></div>
           <svg class="space-stars" viewBox="0 0 520 520" focusable="false" aria-hidden="true">
-            <g class="stars-distant"><circle cx="35" cy="120" r="1"/><circle cx="82" cy="36" r="1"/><circle cx="170" cy="66" r="1.4"/><circle cx="270" cy="25" r="1"/><circle cx="405" cy="54" r="1.2"/><circle cx="474" cy="140" r="1"/><circle cx="488" cy="300" r="1.2"/><circle cx="446" cy="443" r="1"/><circle cx="310" cy="493" r="1.4"/><circle cx="171" cy="465" r="1"/><circle cx="62" cy="416" r="1.3"/><circle cx="18" cy="275" r="1"/><circle cx="124" cy="192" r="1"/><circle cx="390" cy="352" r="1.2"/></g>
-            <g class="stars-near"><circle cx="59" cy="213" r="1.8"/><circle cx="119" cy="94" r="1.6"/><circle cx="336" cy="60" r="2"/><circle cx="458" cy="231" r="1.8"/><circle cx="392" cy="465" r="1.7"/><circle cx="108" cy="382" r="2"/><path d="M430 100v8m-4-4h8M59 337v6m-3-3h6"/></g>
+            <g class="stars-distant">
+              <circle cx="459" cy="72" r="0.75"/><circle cx="31" cy="466" r="0.6"/><circle cx="98" cy="166" r="0.75"/><circle cx="147" cy="166" r="0.9"/>
+              <circle cx="52" cy="286" r="0.9"/><circle cx="467" cy="194" r="0.9"/><circle cx="75" cy="442" r="0.9"/><circle cx="56" cy="332" r="0.6"/>
+              <circle cx="283" cy="225" r="0.9"/><circle cx="473" cy="233" r="0.75"/><circle cx="362" cy="387" r="0.9"/><circle cx="357" cy="85" r="0.9"/>
+              <circle cx="392" cy="224" r="0.9"/><circle cx="166" cy="97" r="0.6"/><circle cx="294" cy="145" r="0.6"/><circle cx="296" cy="233" r="0.6"/>
+              <circle cx="277" cy="75" r="0.6"/><circle cx="337" cy="209" r="0.75"/><circle cx="27" cy="209" r="0.75"/><circle cx="400" cy="272" r="0.9"/>
+              <circle cx="245" cy="27" r="0.75"/><circle cx="239" cy="8" r="0.6"/><circle cx="478" cy="458" r="0.9"/><circle cx="160" cy="414" r="0.75"/>
+              <circle cx="304" cy="136" r="0.9"/><circle cx="150" cy="452" r="0.9"/><circle cx="177" cy="476" r="0.6"/><circle cx="143" cy="221" r="0.9"/>
+              <circle cx="44" cy="69" r="0.75"/><circle cx="445" cy="228" r="0.75"/><circle cx="103" cy="64" r="0.75"/>
+            </g>
+            <g class="stars-faint">
+              <circle cx="392" cy="160" r="0.6"/><circle cx="396" cy="55" r="0.75"/><circle cx="314" cy="174" r="0.9"/><circle cx="466" cy="90" r="0.75"/>
+              <circle cx="159" cy="384" r="0.6"/><circle cx="153" cy="402" r="0.75"/><circle cx="314" cy="244" r="0.75"/><circle cx="321" cy="465" r="0.9"/>
+              <circle cx="30" cy="46" r="0.6"/><circle cx="298" cy="425" r="0.75"/><circle cx="20" cy="257" r="0.6"/><circle cx="223" cy="64" r="0.75"/>
+              <circle cx="51" cy="341" r="0.75"/><circle cx="10" cy="120" r="0.9"/><circle cx="312" cy="209" r="0.9"/><circle cx="261" cy="422" r="0.6"/>
+              <circle cx="79" cy="122" r="0.75"/><circle cx="219" cy="207" r="0.75"/><circle cx="325" cy="315" r="0.9"/><circle cx="479" cy="89" r="0.6"/>
+              <circle cx="502" cy="261" r="0.9"/><circle cx="161" cy="276" r="0.9"/><circle cx="115" cy="46" r="0.9"/><circle cx="94" cy="27" r="0.75"/>
+            </g>
+            <g class="stars-middle">
+              <circle cx="291" cy="74" r="1"/><circle cx="94" cy="356" r="1"/><circle cx="177" cy="378" r="1"/><circle cx="495" cy="114" r="0.85"/>
+              <circle cx="162" cy="427" r="0.85"/><circle cx="361" cy="105" r="0.85"/><circle cx="114" cy="398" r="1.2"/><circle cx="379" cy="305" r="0.85"/>
+              <circle cx="62" cy="103" r="1"/><circle cx="19" cy="304" r="0.85"/><circle cx="491" cy="72" r="1"/><circle cx="173" cy="433" r="1"/>
+              <circle cx="120" cy="177" r="1.2"/><circle cx="138" cy="319" r="1"/><circle cx="282" cy="451" r="0.85"/><circle cx="461" cy="208" r="0.85"/>
+              <circle cx="363" cy="441" r="1.2"/><circle cx="266" cy="470" r="1.2"/><circle cx="226" cy="260" r="1"/>
+            </g>
+            <g class="stars-near">
+              <circle cx="399" cy="189" r="1.2"/><circle cx="186" cy="133" r="1.2"/><circle cx="379" cy="484" r="1.2"/><circle cx="384" cy="318" r="1"/>
+              <circle cx="272" cy="254" r="1.2"/><circle cx="508" cy="29" r="1.2"/><circle cx="434" cy="432" r="0.85"/><circle cx="85" cy="57" r="1"/>
+              <circle cx="185" cy="426" r="1.2"/><circle cx="42" cy="404" r="1"/><circle cx="247" cy="350" r="1"/><circle cx="464" cy="36" r="1.2"/>
+              <circle cx="77" cy="306" r="1"/><circle cx="38" cy="266" r="1.2"/><circle cx="164" cy="259" r="0.85"/>
+            </g>
+            <g class="stars-bright">
+              <circle cx="225" cy="196" r="1.3"/><circle cx="483" cy="136" r="1.55"/><circle cx="283" cy="17" r="1.3"/><circle cx="94" cy="408" r="1.3"/>
+              <circle cx="276" cy="344" r="1.55"/><circle cx="21" cy="433" r="1.3"/><circle cx="83" cy="92" r="1.3"/>
+            </g>
           </svg>
-          <div class="planet-orbit orbit-inner"><span class="orbiting-planet planet-cinder"><span class="planet-body"><span class="planet-surface"></span></span><span class="planet-shading"></span></span></div>
-          <div class="planet-orbit orbit-middle"><span class="orbiting-planet planet-amber"><span class="planet-body"><span class="planet-surface"></span></span><span class="planet-shading"></span></span></div>
-          <div class="planet-orbit orbit-outer"><span class="orbiting-planet planet-saturn"><span class="planet-ring planet-ring-back"></span><span class="planet-body"><span class="planet-surface"></span></span><span class="planet-shading"></span><span class="planet-ring planet-ring-front"></span></span></div>
         </div>
-        <div class="phone-preview"><img id="hero-phone" data-screen="vpn-main" src="assets/screens/ru-vpn-main.svg" alt="" width="1391" height="2925" fetchpriority="high"></div>
+        <div class="phone-preview"><fh-app-screen id="hero-phone" variant="vpn-main" aria-hidden="true"></fh-app-screen></div>
         <div class="hero-brand-tile"><img class="logo-color" src="assets/images/logo-color.webp" alt="" width="88" height="88"><img class="logo-mono" src="assets/images/logo-mono.png" alt="" width="88" height="88"><span>FOXHOLE<br><b>NETWORK</b></span></div>
         <div class="hero-caption"><svg><use href="#icon-router"/></svg><span>OpenWrt</span><span class="caption-separator">/</span><svg><use href="#icon-phone"/></svg><span>Android</span></div>
       </div>
@@ -186,28 +383,19 @@
         <div class="sidebar-navigation">
           <div class="sidebar-label" data-i18n="contents">Оглавление</div>
           <nav id="desktop-contents"></nav>
-          <a class="sidebar-download" href="#downloads"><svg aria-hidden="true"><use href="#icon-file"/></svg><span data-i18n="offlineGuide">PDF для офлайн-чтения</span></a>
           <a class="sidebar-source" href="https://github.com/foxhole-team" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#icon-github"/></svg><span>FoxHole Team</span></a>
         </div>
       </aside>
       <div class="guide-main">
         <div class="guide-breadcrumb"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="guideLabel">Установка и развёртывание сетевого ПО</span></div>
         <div id="guide-content"></div>
-        <noscript><div class="note"><h2>Руководство / Guide</h2><p>Для интерактивного руководства включите JavaScript. PDF доступны ниже. Enable JavaScript for the interactive guide, or download a PDF below.</p></div></noscript>
+        <noscript><div class="note"><h2>Руководство / Guide</h2><p>Включите JavaScript, чтобы открыть интерактивное руководство. Enable JavaScript to open the interactive guide.</p></div></noscript>
 
-        <section class="downloads-section" id="downloads" tabindex="-1" aria-label="PDF">
-          <div class="pdf-single">
-            <a id="pdf-preview-link" class="pdf-preview" href="downloads/FoxHole-Guide-ru-dark.pdf" target="_blank" rel="noopener noreferrer" aria-label="Предпросмотр PDF">
-              <img id="pdf-preview-image" src="assets/previews/ru-dark.webp" width="600" height="849" alt="PDF — FoxHole" loading="lazy" decoding="async">
-            </a>
-            <a id="pdf-download" class="button button-primary" href="downloads/FoxHole-Guide-ru-dark.pdf" download="FoxHole-Guide-ru-dark.pdf"><svg aria-hidden="true"><use href="#icon-download"/></svg><span data-i18n="downloadPdf">Скачать PDF</span></a>
-          </div>
-        </section>
       </div>
     </div>
   </main>
 
-<footer class="site-footer"><div class="footer-inner"><a class="brand" href="#top"><span class="brand-word">FOXHOLE</span></a><p data-i18n="footerText">Открытые инструменты. Твоя сеть под твоим контролем.</p><div class="footer-links"><a href="https://github.com/foxhole-team/foxhole-vpn" target="_blank" rel="noopener noreferrer">VPN</a><a href="https://github.com/foxhole-team/foxhole-guard" target="_blank" rel="noopener noreferrer">Guard</a><a href="https://github.com/foxhole-team/foxhole-core" target="_blank" rel="noopener noreferrer">Core</a><a href="https://github.com/foxhole-team/foxhole-openwrt-client" target="_blank" rel="noopener noreferrer">OpenWrt</a><a href="https://github.com/foxhole-team/foxhole-db" target="_blank" rel="noopener noreferrer">DB</a><button type="button" data-language-shortcut data-i18n="chooseLanguage">Выбрать язык</button></div></div></footer>
+<footer class="site-footer"><div class="footer-inner"><a class="brand" href="#top"><span class="brand-word">FOXHOLE</span></a><p data-i18n="footerText">© 2026 FOXHOLE GUIDE. Все права защищены.</p><div class="footer-links"><a href="https://github.com/foxhole-team/foxhole-vpn" target="_blank" rel="noopener noreferrer">VPN</a><a href="https://github.com/foxhole-team/foxhole-guard" target="_blank" rel="noopener noreferrer">Guard</a><a href="https://github.com/foxhole-team/foxhole-core" target="_blank" rel="noopener noreferrer">Core</a><a href="https://github.com/foxhole-team/foxhole-openwrt-client" target="_blank" rel="noopener noreferrer">OpenWrt</a><a href="https://github.com/foxhole-team/foxhole-db" target="_blank" rel="noopener noreferrer">DB</a><button type="button" data-language-shortcut><span id="footer-language-flag" class="country-flag" aria-hidden="true"></span><span data-i18n="chooseLanguage">Выбрать язык</span></button></div></div></footer>
 
   <div class="mobile-reader-tools"><button type="button" data-open="contents-dialog"><svg aria-hidden="true"><use href="#icon-list"/></svg><span id="mobile-current-section" data-i18n="contents">Оглавление</span><svg class="reader-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button><a href="#top" aria-label="Наверх" data-i18n-aria="backToTop"><svg aria-hidden="true"><use href="#icon-up"/></svg></a></div>
   </div>
@@ -216,7 +404,7 @@
 
   <dialog id="search-dialog" class="modal search-modal" aria-labelledby="search-title"><div class="modal-heading"><h2 id="search-title" data-i18n="search">Поиск по руководству</h2><button class="icon-button" type="button" data-close="search-dialog" aria-label="Закрыть" data-i18n-aria="close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div><label class="search-field"><svg aria-hidden="true"><use href="#icon-search"/></svg><input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="VPN, установка, Steam…" aria-label="Поисковый запрос" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchQuery"></label><p id="search-status" class="search-status" aria-live="polite"></p><div id="search-results"></div></dialog>
 
-  <dialog id="image-dialog" class="image-modal" aria-labelledby="image-caption"><button type="button" class="icon-button image-close" data-close="image-dialog" aria-label="Закрыть" data-i18n-aria="close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button><img id="expanded-image" src="assets/screens/ru-vpn-main.svg" alt=""><p id="image-caption"></p></dialog>
+  <dialog id="image-dialog" class="image-modal" aria-labelledby="image-caption"><button type="button" class="icon-button image-close" data-close="image-dialog" aria-label="Закрыть" data-i18n-aria="close"><svg aria-hidden="true"><use href="#icon-close"/></svg></button><div id="expanded-screen"></div><p id="image-caption"></p></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -244,6 +432,7 @@
     <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 7a8 8 0 0 0-14-2L3 8m0-5v5h5M4 17a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></symbol>
     <symbol id="icon-tool" viewBox="0 0 24 24"><path d="M14 6a5 5 0 0 1 6-3l-3 3 1 3 3 1a5 5 0 0 1-7 6l-7 6-4-4 7-7a5 5 0 0 1 4-5Z"/></symbol>
     <symbol id="icon-shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-6 9-9 10-3-1-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="icon-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.3 2.3 0 0 0 1.9-3.6 1.4 1.4 0 0 1 1.2-2.2h1.3A3.2 3.2 0 0 0 21 12a9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r=".65"/><circle cx="11" cy="7" r=".65"/><circle cx="15.6" cy="8" r=".65"/></symbol>
     <symbol id="icon-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M10.5 7.5v6m-3-3h6m1.6 4.6 4.9 4.9"/></symbol>
     <symbol id="icon-github" viewBox="0 0 24 24"><path d="M9 19c-4 1-4-2-6-2m12 5v-4a3.5 3.5 0 0 0-1-2.7c3-.4 6-1.5 6-6.3A5 5 0 0 0 18.5 5 4.7 4.7 0 0 0 18.4 1S17.2.6 14.5 2.5a13.4 13.4 0 0 0-7 0C4.8.6 3.6 1 3.6 1A4.7 4.7 0 0 0 3.5 5 5 5 0 0 0 2 9c0 4.8 3 5.9 6 6.3A3.5 3.5 0 0 0 7 18v4" transform="translate(1 0) scale(.92)"/></symbol>
   </svg>

@@ -1,5 +1,5 @@
 name: Guide improvement
-description: Suggest an improvement to the guide website or PDFs.
+description: Suggest an improvement to the guide website.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -14,7 +14,7 @@ body:
     id: proposal
     attributes:
       label: Proposed change
-      description: Explain how the website or PDF should work.
+      description: Explain how the website should work.
     validations:
       required: true
   - type: textarea

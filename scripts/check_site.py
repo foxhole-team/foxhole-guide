@@ -29,7 +29,7 @@ SECTION_IDS = (
     'overview', 'install', 'web', 'android', 'pairing', 'routing',
     'games', 'home', 'updates', 'troubleshooting', 'verification',
 )
-MIN_UI_KEY_COUNT = 50
+REQUIRED_UI_KEYS = frozenset({"documentTitle", "contents", "settingsTitle", "chooseLanguage", "appearance", "search", "preferencesSession"})
 STARTUP_UI_KEYS = {'settingsTitle', 'saveSettings'}
 CODE_ELEMENTS = re.compile(r'<code\b[^>]*>.*?</code>', re.S)
 
@@ -62,9 +62,18 @@ class DocumentLinks(HTMLParser):
         self.elements_by_id: dict[str, tuple[str, dict[str, str | None]]] = {}
         self.deployment_urls: list[tuple[str, dict[str, str | None]]] = []
         self.viewport = False
+        self.router_tours = 0
+        self.app_screens = []
+        self.panel_demos = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         data = dict(attrs)
+        if tag == 'fh-panel-demo':
+            self.panel_demos += 1
+        if tag == 'fh-app-screen':
+            self.app_screens.append(data.get('variant'))
+        if tag == 'fh-router-tour':
+            self.router_tours += 1
         for key in ('data-i18n', 'data-i18n-aria', 'data-i18n-alt', 'data-i18n-placeholder'):
             if data.get(key):
                 self.ui_keys.add(data[key])
@@ -346,33 +355,6 @@ def validate_screens(root: Path, expected: set[str], errors: list[str]) -> dict:
     return crops
 
 
-def validate_download_manifest(root: Path, errors: list[str]) -> None:
-    file = root / 'assets/downloads.json'
-    if not file.is_file():
-        return
-    try:
-        entries = json.loads(file.read_text(encoding='utf-8'))['locales']
-        if set(entries) != set(LOCALES):
-            raise ValueError('Expected exactly eight locales')
-        for locale, variants in entries.items():
-            if set(variants) != set(THEMES):
-                raise ValueError(f'{locale}: expected three themes')
-            for theme, entry in variants.items():
-                pdf = f'downloads/FoxHole-Guide-{locale}-{theme}.pdf'
-                preview = f'assets/previews/{locale}-{theme}.webp'
-                if entry['pdf'] != pdf or entry['preview'] != preview:
-                    raise ValueError(f'{locale}/{theme}: incorrect PDF or preview path')
-                if not (root / pdf).is_file():
-                    continue  # Reported with the other required files.
-                data = (root / pdf).read_bytes()
-                if entry['bytes'] != len(data) or entry['sha256'] != hashlib.sha256(data).hexdigest():
-                    raise ValueError(f'{locale}/{theme}: PDF size/hash differs from its manifest')
-                if type(entry['pages']) is not int or entry['pages'] <= 0:
-                    raise ValueError(f'{locale}/{theme}: invalid page count')
-    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
-        errors.append(f'assets/downloads.json: {exc}')
-
-
 def validate_branding(root: Path, errors: list[str]) -> list[str]:
     """Check deployable icon and social-card assets without image libraries."""
     expected_pngs = {
@@ -504,8 +486,8 @@ def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[st
                 if not isinstance(value.get(key), str) or not value[key].strip():
                     raise ValueError(f'Missing {key}')
             ui = value.get('ui')
-            if not isinstance(ui, dict) or len(ui) < MIN_UI_KEY_COUNT:
-                raise ValueError(f'Expected at least {MIN_UI_KEY_COUNT} UI keys')
+            if not isinstance(ui, dict) or not REQUIRED_UI_KEYS.issubset(ui):
+                raise ValueError('Missing required guide navigation or preference strings')
             if any(not isinstance(v, str) or not v.strip() for v in ui.values()):
                 raise ValueError('UI values must be nonempty strings')
             if missing_startup := STARTUP_UI_KEYS - set(ui):
@@ -538,11 +520,20 @@ def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[st
                     elif image.get('src') != screen_path(locale, 'dark', role):
                         errors.append(f'content/{locale}.json ({sid}): incorrect default screenshot for {role}')
                 if sid == 'overview':
-                    overview_roles = [image.get('data-screen') for image in doc.images]
+                    overview_roles = doc.app_screens
                     if overview_roles != ['guard-main', 'guard-router', 'vpn-main', 'vpn-router-full']:
-                        errors.append(f'content/{locale}.json (overview): expected four screenshots in order: Guard main, Guard router, VPN main, full VPN router')
-                if sid == 'pairing' and [image.get('data-screen') for image in doc.images] != ['vpn-router']:
-                    errors.append(f'content/{locale}.json (pairing): expected the cropped VPN router screenshot')
+                        errors.append(f'content/{locale}.json (overview): expected four HTML screen previews in order: Guard main, Guard router, VPN main, full VPN router')
+                if sid == 'web' and (doc.app_screens != ['dashboard'] or doc.panel_demos != 1):
+                    errors.append(f'content/{locale}.json (web): expected HTML dashboard preview')
+                if sid == 'android':
+                    if doc.app_screens or doc.router_tours != 1 or 'router-tour' not in doc.ids or any(img.get('data-screen') == 'vpn-router' for img in doc.images):
+                        errors.append(f'content/{locale}.json (android): expected the router tour in the interactive management section')
+                    tour = value.get('routerTour', {})
+                    steps = tour.get('steps', [])
+                    if len(steps) != 4 or not all(step.get('title') and step.get('body') for step in steps):
+                        errors.append(f'content/{locale}.json: expected localized display, radio, WAN and LAN descriptions')
+                    if not all(tour.get(key) for key in ('label', 'previous', 'next', 'demo')):
+                        errors.append(f'content/{locale}.json: missing router tour labels')
             locales[locale] = value
         except (ValueError, TypeError, KeyError, UnicodeError) as exc:
             errors.append(f'content/{locale}.json: {exc}')
@@ -585,8 +576,6 @@ def main() -> int:
     args = parser.parse_args()
     root = args.root.resolve()
     errors: list[str] = []
-    expected_pdfs = {f'downloads/FoxHole-Guide-{locale}-{theme}.pdf' for locale in LOCALES for theme in THEMES}
-    expected_previews = {f'assets/previews/{locale}-{theme}.webp' for locale in LOCALES for theme in THEMES}
     expected_screens = {screen_path(locale, theme, role)
                         for locale in ('ru', 'en') for theme in THEMES for role in SCREEN_ROLES}
     font_files = (
@@ -598,43 +587,61 @@ def main() -> int:
         'NotoArabic-LICENSE.txt', 'NotoCJK-LICENSE.txt',
     )
     required = {
+        'assets/router-tour/router-tour.js', 'assets/router-tour/router-tour.css',
+        'assets/router-tour/router-model.js', 'assets/router-tour/MODEL-LICENSE.txt',
         'index.html', 'styles.css', 'app.js', 'assets/content.js', 'README.md',
-        'scripts/build_content.py', 'scripts/check_site.py', 'scripts/configure_pages.py',
+        'assets/app-screens/readme-views.js', 'assets/app-screens/readme-views.css',
+        'scripts/build_content.py', 'scripts/check_site.py', 'scripts/configure_pages.py', 'scripts/export_screen.mjs', 'scripts/export_html.py', 'scripts/build_screen_data.py', 'scripts/build_panel_demo.py', 'scripts/panel-demo-qr.svg', 
         '.github/workflows/pages.yml', '.nojekyll', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
         '.github/workflows/labels.yml', '.github/labels.json',
         '.github/ISSUE_TEMPLATE/bug_report.yml', '.github/ISSUE_TEMPLATE/documentation.yml',
         '.github/ISSUE_TEMPLATE/translation.yml', '.github/ISSUE_TEMPLATE/feature_request.yml',
         '.github/ISSUE_TEMPLATE/question.yml', '.github/ISSUE_TEMPLATE/config.yml',
-        'assets/screens/crops.json', 'assets/downloads.json',
+        'assets/screens/crops.json',
         'assets/images/logo-color.webp', 'assets/images/logo-mono.png',
         'assets/images/foxhole-animated.gif', 'assets/readme/open-guide.svg',
         'favicon.ico', 'site.webmanifest', 'assets/images/favicon.svg',
+        'assets/omarchy-palette-license.txt',
+        'assets/images/fox-foxhole-mint-arcade-night.webp',
+        'assets/images/fox-foxhole-mint-arcade-day.webp',
+        'assets/images/fox-omarchy-catppuccin-mocha.webp',
+        'assets/images/fox-omarchy-everforest.webp',
+        'assets/images/fox-omarchy-white.webp',
+        'assets/images/fox-omarchy-flexoki-light.webp',
+        'assets/images/fox-omarchy-catppuccin-latte.webp',
+        'assets/images/fox-omarchy-rose-pine-dawn.webp',
+        'assets/images/fox-omarchy-tokyo-night.webp',
+        'assets/images/fox-omarchy-nord.webp',
+        'assets/images/fox-omarchy-gruvbox.webp',
         'assets/images/apple-touch-icon.png', 'assets/images/icon-192.png',
         'assets/images/icon-512.png', 'assets/images/social-card.png',
-    } | expected_pdfs | expected_previews | expected_screens
+    } | expected_screens
+    coat_style = root/'assets/fox-coat.css'
+    required.add('assets/fox-coat.css')
+    if coat_style.is_file():
+        required.update('assets/'+x for x in re.findall(r'images/(?:coat-[0-9a-fA-F]{6}|fox-night-natural)\.webp', coat_style.read_text()))
+    required.update('assets/panel-demo/' + name for name in (
+        'panel-pack.js', 'panel-demo.js', 'panel-demo.css', 'OPENWRT-LICENSE.txt', 'ASSET-NOTICES.txt',
+    ))
+    required.update({'assets/portal/welcome.js', 'assets/portal/welcome.css'})
+    required.update(f'assets/portal/frames/entrance-{index}-{layer}.webp'
+                    for index in range(15) for layer in ('art', 'material', 'weight'))
+    required.update('assets/app-screens/' + name for name in (
+        'app-screens.css', 'app-screens.js', 'screen-data.js', 'fox-brand.webp', 'Tabler-MIT.txt', 'NaturalEarth-PUBLIC-DOMAIN.txt',
+    ))
     required.update(f'content/{locale}.json' for locale in LOCALES)
     required.update(f'assets/fonts/{name}' for name in font_files)
     required.update(f'assets/readme/repo-{name}.svg' for name in ('vpn', 'guard', 'core', 'openwrt', 'db'))
-    required.update(f'assets/readme/pdf-{theme}.svg' for theme in THEMES)
     for name in sorted(required):
         if not (root / name).is_file():
             errors.append(f'Missing required file: {name}')
 
-    actual_pdfs = {p.relative_to(root).as_posix() for p in (root / 'downloads').rglob('*')
-                   if p.is_file() and p.suffix.lower() == '.pdf'}
-    actual_previews = {p.relative_to(root).as_posix() for p in (root / 'assets/previews').rglob('*')
-                       if p.is_file() and p.suffix.lower() == '.webp'}
-    for extra in sorted(actual_pdfs - expected_pdfs):
-        errors.append(f'Unexpected or obsolete PDF: {extra}')
-    for extra in sorted(actual_previews - expected_previews):
-        errors.append(f'Unexpected PDF preview: {extra}')
     for old_name in ('ru-main.png', 'en-main.png', 'ru-router.png', 'en-router.png',
-                     'pdf-cover-color.png', 'pdf-cover-night.png', 'dashboard.png'):
+                     'dashboard.png'):
         if (root / 'assets/images' / old_name).exists():
             errors.append(f'Obsolete asset remains: assets/images/{old_name}')
 
     crops = validate_screens(root, expected_screens, errors)
-    validate_download_manifest(root, errors)
     manifest_refs = validate_branding(root, errors)
     locales, documents, all_ids = validate_locales(root, errors)
     index = root / 'index.html'
@@ -651,6 +658,7 @@ def main() -> int:
     for ref in manifest_refs:
         reference_count += check_reference(ref, root, root, all_ids, 'site.webmanifest', errors)
     used_ui_keys: set[str] = set()
+    panel_keys: set[str] = set()
     for origin, doc in documents:
         used_ui_keys.update(doc.ui_keys)
         errors.extend(f'{origin}: {issue}' for issue in doc.issues)
@@ -666,8 +674,8 @@ def main() -> int:
     css_urls = re.compile(r'url\(\s*[\'"]?([^\)\'"\s]+)[\'"]?\s*\)', re.I)
     css_imports = re.compile(r'@import\s+[\'"]([^\'"]+)[\'"]', re.I)
     js_resources = re.compile(
-        r'([\'"`])((?:\.?\.?/)?(?:assets|downloads|content)/[^\'"`\r\n]*?'
-        r'\.(?:png|jpe?g|webp|svg|gif|ico|pdf|woff2?|ttf|otf|json|js|css)'
+        r'([\'"`])((?:\.?\.?/)?(?:assets|content)/[^\'"`\r\n]*?'
+        r'\.(?:png|jpe?g|webp|svg|gif|ico|woff2?|ttf|otf|json|js|css)'
         r'(?:[?#][^\'"`\r\n]*)?)\1', re.I)
     markdown_links = re.compile(r'\[[^\]]*\]\(([^\s)]+)\)')
     for item in root.rglob('*'):
@@ -688,9 +696,6 @@ def main() -> int:
         data = item.read_bytes()
         inspect_secrets(relative, data, errors)
         suffix = item.suffix.lower()
-        if suffix == '.pdf':
-            if not data.startswith(b'%PDF-') or b'%%EOF' not in data[-4096:]:
-                errors.append(f'{relative}: missing PDF header or end-of-file marker')
         if suffix == '.webp':
             if len(data) < 12 or data[:4] != b'RIFF' or data[8:12] != b'WEBP':
                 errors.append(f'{relative}: invalid WebP header')
@@ -702,7 +707,8 @@ def main() -> int:
                 reference_count += check_reference(value, item.parent, root, all_ids, relative, errors)
         if suffix == '.js' and item.name != 'content.js':
             text = data.decode('utf-8')
-            used_ui_keys.update(re.findall(r'''(?<![\w$])t\(\s*['"]([^'"]+)['"]''', text))
+            target_keys = panel_keys if relative.startswith('assets/panel-demo/') else used_ui_keys
+            target_keys.update(re.findall(r'''(?<![\w$])t\(\s*['"]([^'"]+)['"]''', text))
             for _, value in js_resources.findall(text):
                 reference_count += check_reference(value, root, root, all_ids, relative, errors)
         if suffix == '.md':
@@ -723,6 +729,17 @@ def main() -> int:
             except ET.ParseError as exc:
                 errors.append(f'{relative}: invalid SVG: {exc}')
 
+    try:
+        pack = (root/'assets/panel-demo/panel-pack.js').read_text()
+        payload = pack.split('window.FH_PANEL_PACK=', 1)[1]
+        panel, _ = json.JSONDecoder().raw_decode(payload)
+        for locale in LOCALES:
+            table = panel['locales']['zh' if locale == 'zh-CN' else locale]
+            missing = panel_keys - set(table)
+            if missing:
+                errors.append(f'Panel {locale}: missing UI keys: {", ".join(sorted(missing))}')
+    except (OSError, IndexError, KeyError, ValueError, TypeError) as exc:
+        errors.append(f'Panel pack: {exc}')
     for locale, value in locales.items():
         missing_ui_keys = used_ui_keys - set(value['ui'])
         if missing_ui_keys:
@@ -742,7 +759,7 @@ def main() -> int:
     ui_count = len(locales['ru']['ui'])
     print(f'PASS: {len(locales)} locales, {ui_count} shared UI keys, {len(SECTION_IDS)} sections per locale, identical commands.')
     print(f'PASS: content JSON matches the browser bundle; {reference_count} local references exist.')
-    print(f'PASS: 24 PDF downloads and matching hashes, 24 WebP previews, {len(crops)} screenshot SVGs and local font licences.')
+    print(f'PASS: {len(crops)} screenshot SVGs and local font licences.')
     print('PASS: 144 language/theme/screen selections resolve; crops and full-image source hashes match.')
     print('PASS: startup settings, preference dropdowns, relative web manifest, icons and canonical/social preview metadata.')
     print('PASS: only required site/source/support files; no private/tool entries or recognizable credentials (checkout .git ignored).')

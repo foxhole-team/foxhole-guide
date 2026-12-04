@@ -1,0 +1,129 @@
+:root:not([data-palette])[data-theme="light"] .logo-color { content:url("images/coat-a94e00.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="coral"] .logo-color { content: url("images/coat-f0c1c4.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="blue"] .logo-color { content: url("images/coat-b2cefc.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="mint"] .logo-color { content: url("images/coat-266847.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="coral"] .logo-color { content: url("images/coat-ac2a34.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="gold"] .logo-color { content: url("images/coat-7e5400.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="blue"] .logo-color { content: url("images/coat-0953cd.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="coral"] .logo-color { content: url("images/coat-f0c1c4.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="blue"] .logo-color { content: url("images/coat-b2cefc.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="mint"] .logo-color { content: url("images/coat-266847.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="coral"] .logo-color { content: url("images/coat-ac2a34.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="gold"] .logo-color { content: url("images/coat-7e5400.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="blue"] .logo-color { content: url("images/coat-0953cd.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="coral"] .logo-color { content: url("images/coat-e9a5aa.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="blue"] .logo-color { content: url("images/coat-8fb8fa.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="coral"] .logo-color { content: url("images/coat-e8a1a6.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="blue"] .logo-color { content: url("images/coat-8ab5fa.webp"); }
+:root[data-palette="omarchy.white"][data-accent="mint"] .logo-color { content: url("images/coat-2b7550.webp"); }
+:root[data-palette="omarchy.white"][data-accent="coral"] .logo-color { content: url("images/coat-c32f3a.webp"); }
+:root[data-palette="omarchy.white"][data-accent="gold"] .logo-color { content: url("images/coat-8f5f00.webp"); }
+:root[data-palette="omarchy.white"][data-accent="blue"] .logo-color { content: url("images/coat-0a5ee8.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="mint"] .logo-color { content: url("images/coat-2a724e.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="coral"] .logo-color { content: url("images/coat-be2e39.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="gold"] .logo-color { content: url("images/coat-8b5c00.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="blue"] .logo-color { content: url("images/coat-0a5ce3.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="mint"] .logo-color { content: url("images/coat-29704c.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="coral"] .logo-color { content: url("images/coat-ba2d38.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="gold"] .logo-color { content: url("images/coat-885a00.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="blue"] .logo-color { content: url("images/coat-095add.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="mint"] .logo-color { content: url("images/coat-2b7550.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="coral"] .logo-color { content: url("images/coat-c32f3a.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="gold"] .logo-color { content: url("images/coat-8e5f00.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="blue"] .logo-color { content: url("images/coat-0a5ee8.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="coral"] .logo-color { content: url("images/coat-de777e.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="blue"] .logo-color { content: url("images/coat-89b4fa.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="coral"] .logo-color { content: url("images/coat-ebabaf.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="blue"] .logo-color { content: url("images/coat-96bdfb.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="coral"] .logo-color { content: url("images/coat-eaa9ae.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="blue"] .logo-color { content: url("images/coat-93bbfa.webp"); }
+:root[data-theme="night"][data-fox-fur="natural"] .logo-mono { content:url("images/fox-night-natural.webp"); }
+:root[data-theme="night"]:not([data-fox-fur="natural"]) #welcome-portal { filter:grayscale(1); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="coral"] .logo-color { content: url("images/coat-f0c1c4.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="blue"] .logo-color { content: url("images/coat-b2cefc.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="mint"] .logo-color { content: url("images/coat-266847.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="coral"] .logo-color { content: url("images/coat-ac2a34.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="gold"] .logo-color { content: url("images/coat-7e5400.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="blue"] .logo-color { content: url("images/coat-0953cd.webp"); }
+
+:root:not([data-palette])[data-theme="light"] fh-app-screen .fs-fox { background-image: url("images/coat-a94e00.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-f0c1c4.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-b2cefc.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-266847.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-ac2a34.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-7e5400.webp"); }
+:root:not([data-palette])[data-theme="light"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-0953cd.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-f0c1c4.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root[data-palette="foxhole.mint-arcade-night"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-b2cefc.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-266847.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-ac2a34.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-7e5400.webp"); }
+:root[data-palette="foxhole.mint-arcade-day"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-0953cd.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-e9a5aa.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.catppuccin-mocha"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-8fb8fa.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-e8a1a6.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.everforest"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-8ab5fa.webp"); }
+:root[data-palette="omarchy.white"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-2b7550.webp"); }
+:root[data-palette="omarchy.white"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-c32f3a.webp"); }
+:root[data-palette="omarchy.white"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-8f5f00.webp"); }
+:root[data-palette="omarchy.white"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-0a5ee8.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-2a724e.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-be2e39.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-8b5c00.webp"); }
+:root[data-palette="omarchy.flexoki-light"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-0a5ce3.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-29704c.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-ba2d38.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-885a00.webp"); }
+:root[data-palette="omarchy.catppuccin-latte"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-095add.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-2b7550.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-c32f3a.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-8e5f00.webp"); }
+:root[data-palette="omarchy.rose-pine-dawn"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-0a5ee8.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-de777e.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.tokyo-night"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-89b4fa.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-ebabaf.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.nord"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-96bdfb.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-eaa9ae.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root[data-palette="omarchy.gruvbox"][data-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-93bbfa.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-abe0c5.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-f0c1c4.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-ffd581.webp"); }
+:root:not([data-palette])[data-theme="dark"][data-fox-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-b2cefc.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="mint"] fh-app-screen .fs-fox { background-image: url("images/coat-266847.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="coral"] fh-app-screen .fs-fox { background-image: url("images/coat-ac2a34.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="gold"] fh-app-screen .fs-fox { background-image: url("images/coat-7e5400.webp"); }
+:root:not([data-palette])[data-theme="light"][data-fox-accent="blue"] fh-app-screen .fs-fox { background-image: url("images/coat-0953cd.webp"); }
+:root[data-theme="night"] fh-app-screen .fs-fox { background-image: url("images/logo-mono.png"); }
+:root[data-theme="night"][data-fox-fur="natural"] fh-app-screen .fs-fox { background-image: url("images/fox-night-natural.webp"); }
+
+:root[data-theme="night"][data-fox-fur="natural"] fh-app-screen .fs-fox { filter: none; }
