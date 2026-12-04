@@ -1,5 +1,0 @@
-#welcome-portal { width: min(252px, 57vw, 42vh); height: auto; }
-html[data-welcome-portal="playing"] .startup-emblem,
-html[data-welcome-portal="playing"] .startup-loading-track,
-html[data-welcome-portal="playing"] .startup-loading-label { display: none; }
-html[data-welcome-portal="playing"] .startup-wordmark { margin-top: 12px; }

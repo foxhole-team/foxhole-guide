@@ -415,25 +415,6 @@
     syncDialogScroll();updateHeroMotion();
   }
 
-  async function playWelcomePortal() {
-    if (document.documentElement.dataset.welcomePortal !== 'pending') return;
-    const inline = document.querySelector('script#fh-portal-module[type="application/octet-stream"]');
-    const images = document.querySelector('script#fh-portal-frames[type="application/json"]');
-    if (inline && images) {
-      const bytes = Uint8Array.from(atob(inline.textContent.trim()), c => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], {type: 'text/javascript'}));
-      try {
-        const module = await import(url);
-        await module.play(JSON.parse(images.textContent));
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    } else if (location.protocol !== 'file:') {
-      const module = await import('./assets/portal/welcome.js');
-      await module.play();
-    }
-  }
-
   async function beginStartup() {
     if(!startupActive){releaseStartup();return;}
     const shell=$('#site-shell'),preloader=$('#startup-preloader'),dialog=$('#startup-settings');
@@ -458,8 +439,7 @@
       new Promise(resolve=>{assetsTimeout=setTimeout(resolve,1800);})
     ]).finally(()=>clearTimeout(assetsTimeout));
     try{
-      const entrance = playWelcomePortal().catch(() => {});
-      await Promise.all([minimum,assets,entrance]);
+      await Promise.all([minimum,assets]);
       if(window.__fhBootFailed || !startupActive){releaseStartup();return;}
       if(document.documentElement.dataset.skipStartupSettings==='true'){releaseStartup();return;}
       document.documentElement.dataset.startup='settings';

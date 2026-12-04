@@ -176,7 +176,6 @@
       ];
       window.FH_GUIDE_THEMES = [...choices.map(id => ({id,base:id})), ...named];
       const hasUrlAppearance = choices.includes(suppliedTheme) || named.some(item=>item.id===params.get('palette'));
-      const embedded = supported.includes(requested) && hasUrlAppearance;
       const savedTheme = hasUrlAppearance ? suppliedTheme : read('fh-guide-theme');
       const paletteId = hasUrlAppearance ? params.get('palette') : read('fh-guide-palette');
       const palette = savedTheme !== 'night' && named.find(item=>item.id===paletteId);
@@ -195,10 +194,6 @@
       document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
       document.documentElement.dataset.theme = base;
       const appLaunch = nativeGuide || params.get('embed') === 'app';
-      const configured = supported.includes(saved) && choices.includes(savedTheme);
-      let portalSeen = read('fh-guide-portal-seen');
-      if (!portalSeen) { try { portalSeen = sessionStorage.getItem('fh-guide-portal-seen'); } catch (_) {} }
-      const firstVisit = !appLaunch && !configured && !portalSeen;
       // The Android preloader already covers the network fetch and first paint.
       if (nativeGuide && params.get('nativePreloaded') === '1' && hasUrlAppearance) {
         layout.appLaunch = 'true';
@@ -218,14 +213,7 @@
           document.head.append(override);
         }
       }
-      const showPortal = firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (showPortal) layout.welcomePortal = 'pending';
-      if (firstVisit && !showPortal) { try { localStorage.setItem('fh-guide-portal-seen','1'); } catch (_) {} }
-      if (appLaunch || embedded || configured) layout.skipStartupSettings = 'true';
-      if (!appLaunch && !showPortal && (embedded || configured)) {
-        document.documentElement.dataset.startup = 'ready';
-        return;
-      }
+      if (appLaunch) layout.skipStartupSettings = 'true';
       window.__fhBootStarted = performance.now();
       document.documentElement.dataset.startup = 'loading';
       window.__fhBootFailsafe = setTimeout(() => {
@@ -242,7 +230,6 @@
   </script>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assets/fox-coat.css">
-  <link rel="stylesheet" href="assets/portal/welcome.css">
   <script src="assets/content.js" defer></script>
   <link rel="stylesheet" href="assets/router-tour/router-tour.css">
   <script src="assets/router-tour/router-model.js" defer></script>
@@ -259,7 +246,6 @@
     <div class="startup-nebula" aria-hidden="true"></div>
     <div class="startup-constellation" aria-hidden="true"><i style="--star-x:7%;--star-y:17%;--star-size:1px;--star-delay:-0s"></i><i style="--star-x:13%;--star-y:32%;--star-size:1.5px;--star-delay:-1s"></i><i style="--star-x:5%;--star-y:72%;--star-size:1px;--star-delay:-2s"></i><i style="--star-x:11%;--star-y:91%;--star-size:1.3px;--star-delay:-3s"></i><i style="--star-x:22%;--star-y:9%;--star-size:1.2px;--star-delay:-4s"></i><i style="--star-x:18%;--star-y:52%;--star-size:2px;--star-delay:-5s"></i><i style="--star-x:24%;--star-y:66%;--star-size:1px;--star-delay:-6s"></i><i style="--star-x:30%;--star-y:29%;--star-size:1.4px;--star-delay:-7s"></i><i style="--star-x:35%;--star-y:14%;--star-size:1px;--star-delay:-8s"></i><i style="--star-x:37%;--star-y:82%;--star-size:1.5px;--star-delay:-9s"></i><i style="--star-x:27%;--star-y:92%;--star-size:1px;--star-delay:-10s"></i><i style="--star-x:44%;--star-y:5%;--star-size:1px;--star-delay:-0s"></i><i style="--star-x:48%;--star-y:22%;--star-size:1.3px;--star-delay:-1s"></i><i style="--star-x:53%;--star-y:13%;--star-size:1.6px;--star-delay:-2s"></i><i style="--star-x:59%;--star-y:37%;--star-size:1px;--star-delay:-3s"></i><i style="--star-x:63%;--star-y:6%;--star-size:1px;--star-delay:-4s"></i><i style="--star-x:69%;--star-y:25%;--star-size:2px;--star-delay:-5s"></i><i style="--star-x:76%;--star-y:12%;--star-size:1px;--star-delay:-6s"></i><i style="--star-x:88%;--star-y:23%;--star-size:1.2px;--star-delay:-7s"></i><i style="--star-x:95%;--star-y:9%;--star-size:1.4px;--star-delay:-8s"></i><i style="--star-x:93%;--star-y:42%;--star-size:1px;--star-delay:-9s"></i><i style="--star-x:83%;--star-y:51%;--star-size:1.7px;--star-delay:-10s"></i><i style="--star-x:74%;--star-y:73%;--star-size:1.1px;--star-delay:-0s"></i><i style="--star-x:91%;--star-y:83%;--star-size:1.6px;--star-delay:-1s"></i><i style="--star-x:81%;--star-y:94%;--star-size:1px;--star-delay:-2s"></i><i style="--star-x:65%;--star-y:88%;--star-size:1.4px;--star-delay:-3s"></i><i style="--star-x:56%;--star-y:76%;--star-size:1px;--star-delay:-4s"></i><i style="--star-x:49%;--star-y:94%;--star-size:1.5px;--star-delay:-5s"></i><i style="--star-x:40%;--star-y:65%;--star-size:1px;--star-delay:-6s"></i><i style="--star-x:29%;--star-y:44%;--star-size:1.4px;--star-delay:-7s"></i><i style="--star-x:4%;--star-y:47%;--star-size:1.5px;--star-delay:-8s"></i><i style="--star-x:96%;--star-y:65%;--star-size:1.2px;--star-delay:-9s"></i><i style="--star-x:16%;--star-y:79%;--star-size:1.6px;--star-delay:-10s"></i><i style="--star-x:58%;--star-y:59%;--star-size:1px;--star-delay:-0s"></i><i style="--star-x:72%;--star-y:44%;--star-size:1.3px;--star-delay:-1s"></i><i style="--star-x:44%;--star-y:48%;--star-size:1px;--star-delay:-2s"></i></div>
     <div class="startup-loader-content">
-      <canvas id="welcome-portal" width="252" height="280" hidden aria-hidden="true"></canvas>
       <div class="startup-emblem" aria-hidden="true">
         <span class="startup-orbit startup-orbit-one"><i></i></span><span class="startup-orbit startup-orbit-two"><i></i></span>
         <img class="logo-color" src="assets/images/logo-color.webp" alt="" width="112" height="112" fetchpriority="high">

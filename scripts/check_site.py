@@ -623,9 +623,6 @@ def main() -> int:
     required.update('assets/panel-demo/' + name for name in (
         'panel-pack.js', 'panel-demo.js', 'panel-demo.css', 'OPENWRT-LICENSE.txt', 'ASSET-NOTICES.txt',
     ))
-    required.update({'assets/portal/welcome.js', 'assets/portal/welcome.css'})
-    required.update(f'assets/portal/frames/entrance-{index}-{layer}.webp'
-                    for index in range(15) for layer in ('art', 'material', 'weight'))
     required.update('assets/app-screens/' + name for name in (
         'app-screens.css', 'app-screens.js', 'screen-data.js', 'fox-brand.webp', 'Tabler-MIT.txt', 'NaturalEarth-PUBLIC-DOMAIN.txt',
     ))

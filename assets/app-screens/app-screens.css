@@ -216,3 +216,20 @@ fh-app-screen{--fs-title-face:Tiny5,JetBrains,NotoArabic,NotoJP,NotoSC,monospace
 fh-app-screen:not(#hero-phone) .fs-router-page{inset-block-start:0}
 fh-app-screen:not(#hero-phone) .fs-guard{--fs-dock-bottom:8px}
 fh-app-screen:not(#hero-phone) .fs-guard :is(.fs-guard-actions,.fs-router-actions){bottom:calc(var(--fs-dock-bottom) + var(--fs-dock-height) + var(--fs-dock-gap))}
+
+.fs-router-accent{color:var(--fs-mark)}
+:root[data-theme="night"]:not([data-palette]) .fs-guard{
+  --fs-background:#000;--fs-panel:#0a0a0a;--fs-ink:#fff;--fs-mark:#fff;
+  --fs-stroke:#242424;--fs-map-land:#b5b5b5;--fs-start:#fff;--fs-end:#b5b5b5;
+}
+:root[data-theme="night"]:not([data-palette]) .fs-guard :is(.fs-guard-actions .fs-outline,.fs-profile,.fs-dock){
+  border:1px solid rgb(255 255 255 / 32%);
+}
+:root[data-theme="night"]:not([data-palette])[data-screen-style="material"] .fs-guard .fs-guard-actions :is(.fs-profile,.fs-outline){
+  color:#fff;background:#1c1c1c;
+}
+:root[data-theme="night"]:not([data-palette])[data-screen-style="material"] .fs-guard .fs-guard-actions .fs-green{
+  color:#000;background:#fff;
+}
+
+:root[data-theme="night"]:not([data-palette]) #hero-phone .fs-connect-key{border:1px solid #adadad}

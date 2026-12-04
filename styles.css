@@ -658,7 +658,7 @@ html[data-native-guide] .mobile-reader-tools { display: flex; }
 
 /* Compact appearance and language selectors share the toolbar's cap height. */
 .theme-trigger.preference-trigger{inline-size:44px;padding-inline:0;justify-content:center}
-.theme-trigger .preference-current-name,.theme-trigger .preference-chevron,#startup-theme-label{display:none}
+.theme-trigger .preference-current-name,.theme-trigger .preference-chevron{display:none}
 .preference-trigger .country-flag,.language-choice .country-flag,.startup-preference-trigger .country-flag{width:1.05em;height:.7em;border-radius:2px;align-self:center}
 
 .phone-preview{border-radius:13% / 6.1%}

@@ -44,13 +44,8 @@ def export(target):
     page=re.sub(r'(?<![\w-])(src|href|content)="(assets/(?:images|fonts)/[^"]+|favicon\.ico)"',
                 lambda m:m[1]+'="'+data_uri(ROOT/m[2])+'"',page)
     blocks=[]
-    for tag,src in [('fh-panel-pack-data','assets/panel-demo/panel-pack.js'),('fh-portal-module','assets/portal/welcome.js')]:
-        packed=base64.b64encode((ROOT/src).read_bytes()).decode()
-        blocks.append('<script id="'+tag+'" type="application/octet-stream">'+packed+'</script>')
-    frames={p.name:data_uri(p) for p in sorted((ROOT/'assets/portal/frames').glob('*.webp'))}
-    if len(frames)!=45:
-        raise ValueError('Incomplete portal frame assets')
-    blocks.append('<script id="fh-portal-frames" type="application/json">'+json.dumps(frames,separators=(',',':'))+'</script>')
+    packed=base64.b64encode((ROOT/'assets/panel-demo/panel-pack.js').read_bytes()).decode()
+    blocks.append('<script id="fh-panel-pack-data" type="application/octet-stream">'+packed+'</script>')
     notices=[ROOT/'LICENSE',ROOT/'THIRD_PARTY_NOTICES.md']
     for group in ('fonts','router-tour','app-screens','panel-demo'):
         notices.extend(sorted((ROOT/'assets'/group).glob('*.txt')))

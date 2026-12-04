@@ -63,7 +63,7 @@
       tag('fs-connect-key',ico('player_play'));
   }
   function routerTitle(search){
-    return tag('fs-router-title',tag('fs-router-name',ico(search?'router':'guard_router')+'<bdi>FOXHOLE OPENWRT</bdi>')+
+    return tag('fs-router-title',tag('fs-router-name',ico(search?'router':'guard_router')+'<bdi>FOXHOLE <span class="fs-router-accent">OPENWRT</span></bdi>')+
       tag('fs-tools',(search?['edit']:['plus','settings']).map(iconKey).join('')));
   }
   function searchRouter(copy){
@@ -427,7 +427,9 @@
         drawEarth(earth,new Path2D(),this.colors);
         const panel=css.getPropertyValue('--surface').trim(),tint=css.getPropertyValue('--accent').trim();
         const stop=root.theme==='night'?css.getPropertyValue('--text').trim():root.theme==='light'?'#b3261e':'#ffb4ab';
-        this.powerColors={start:powerPaint(panel,tint,false),stop:powerPaint(panel,stop,true)};
+        this.powerColors=root.theme==='night' && !palette
+          ? {start:{ink:'#080808',top:'#ffffff',bottom:'#d7d7d7'},stop:{ink:'#ffffff',top:'#464646',bottom:'#363636'}}
+          : {start:powerPaint(panel,tint,false),stop:powerPaint(panel,stop,true)};
         this.drawRoute(this.elapsed);
       }else {
         this.staticEarth=earth;this.staticDirty=true;

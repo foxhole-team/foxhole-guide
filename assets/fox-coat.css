@@ -52,7 +52,6 @@
 :root[data-palette="omarchy.gruvbox"][data-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
 :root[data-palette="omarchy.gruvbox"][data-accent="blue"] .logo-color { content: url("images/coat-93bbfa.webp"); }
 :root[data-theme="night"][data-fox-fur="natural"] .logo-mono { content:url("images/fox-night-natural.webp"); }
-:root[data-theme="night"]:not([data-fox-fur="natural"]) #welcome-portal { filter:grayscale(1); }
 :root:not([data-palette])[data-theme="dark"][data-fox-accent="mint"] .logo-color { content: url("images/coat-abe0c5.webp"); }
 :root:not([data-palette])[data-theme="dark"][data-fox-accent="coral"] .logo-color { content: url("images/coat-f0c1c4.webp"); }
 :root:not([data-palette])[data-theme="dark"][data-fox-accent="gold"] .logo-color { content: url("images/coat-ffd581.webp"); }
