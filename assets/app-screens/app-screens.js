@@ -44,11 +44,14 @@
   function row(cls,front,end){
     return tag('fs-row '+cls,'<span>'+front+'</span><span>'+end+'</span>');
   }
+  function guardProfileChoice(copy){
+    return row('fs-profile',ico('profiles')+escape(copy.testVPN),'<small>Hysteria2</small>'+ico('chevron_down'));
+  }
   function guardHome(copy,region,cities){
     return brand('Guard')+tag('fs-map','<svg viewBox="0 0 360 146" preserveAspectRatio="none" aria-hidden="true"><path d="'+data.map+'"/><circle cx="186.06" cy="33.14" r="1.65"/></svg>')+
       tag('fs-guard-status',tag('fs-status-word',escape(copy.noTraffic))+tag('fs-ip',ico('phone')+' <bdi>1.1.1.1</bdi>')+
       tag('fs-location',flag('nl')+' '+escape(region('NL'))+' · '+escape(cities[3])))+
-      tag('fs-guard-actions',row('fs-profile',ico('profiles')+' '+escape(copy.testVPN),'<small>Hysteria2</small>'+ico('chevron_down'))+
+      tag('fs-guard-actions',guardProfileChoice(copy)+
       tag('fs-pair-actions',tag('fs-outline',ico('shield')+'VPN')+tag('fs-outline',ico('player_play')+escape(copy.i2pStart)))+
       tag('fs-outline fs-green',ico('player_play')+escape(copy.start)))+dock(copy);
   }
@@ -83,7 +86,7 @@
   }
   function pairedRouter(copy){
     return routerTitle(false)+tag('fs-router-overview','<fh-router-model state="paired" aria-hidden="true"></fh-router-model>')+
-      tag('fs-router-actions',row('fs-profile',ico('profiles')+escape(copy.testVPN),'<small>Hysteria2</small>'+ico('chevron_down'))+
+      tag('fs-router-actions',guardProfileChoice(copy)+
         tag('fs-pair-actions',tag('fs-outline',ico('router')+escape(copy.homeNetwork))+tag('fs-outline',ico('phone')+escape(copy.clients)))+
         tag('fs-outline fs-router-stop',ico('power')+escape(copy.disconnect)))+dock(copy,true);
   }
@@ -392,7 +395,8 @@
       const lang=document.documentElement.lang||'en';
       this.copy=data.strings[lang]||data.strings.en;
       this.cities=cityNames[lang]||cityNames.en;
-      const names=new Intl.DisplayNames([lang],{type:'region'});this.region=code=>names.of(code);
+      const names=typeof Intl.DisplayNames==='function' ? new Intl.DisplayNames([lang],{type:'region'}) : null;
+      this.region=code=>names?.of(code)||code;
       this.gpuGlobe?.release();this.gpuGlobe=null;this.softwareGlobe=null;
       this.innerHTML='<div class="fs-frame">'+(variant==='dashboard'?webPanel(this.copy):renderPhone(variant,this.copy,this.region,this.cities,this.hero))+'</div>';
       const moving=this.querySelector('.fs-globe-mesh');
@@ -496,6 +500,7 @@
         ctx.fillStyle=this.colors.server;ctx.beginPath();ctx.arc(server[0],server[1],4,0,Math.PI*2);ctx.fill();
         place.style.left=server[0]/512*100+'%';place.style.top=server[1]/512*100+'%';
       }
+      if(this.hero && this.clientWidth>0)this.dataset.painted='true';
     }
     skyFrame(now,animated){
       if(!this.skyNode||this.skyNode.hidden)return;

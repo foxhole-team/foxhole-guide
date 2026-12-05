@@ -225,7 +225,7 @@ fh-app-screen:not(#hero-phone) .fs-guard :is(.fs-guard-actions,.fs-router-action
 :root[data-theme="night"]:not([data-palette]) .fs-guard :is(.fs-guard-actions .fs-outline,.fs-profile,.fs-dock){
   border:1px solid rgb(255 255 255 / 32%);
 }
-:root[data-theme="night"]:not([data-palette])[data-screen-style="material"] .fs-guard .fs-guard-actions :is(.fs-profile,.fs-outline){
+:root[data-theme="night"]:not([data-palette])[data-screen-style="material"] .fs-guard .fs-guard-actions .fs-outline{
   color:#fff;background:#1c1c1c;
 }
 :root[data-theme="night"]:not([data-palette])[data-screen-style="material"] .fs-guard .fs-guard-actions .fs-green{
@@ -233,3 +233,10 @@ fh-app-screen:not(#hero-phone) .fs-guard :is(.fs-guard-actions,.fs-router-action
 }
 
 :root[data-theme="night"]:not([data-palette]) #hero-phone .fs-connect-key{border:1px solid #adadad}
+
+.fs-guard .fs-profile{
+  margin:0;padding:0 12px;border-radius:2px;box-sizing:border-box;
+  color:var(--fs-ink);border:1px solid color-mix(in srgb,var(--fs-mark) 32%,transparent);
+  background:color-mix(in srgb,var(--fs-panel) 93.5%,var(--fs-mark));
+}
+[data-screen-style="outline"] .fs-guard .fs-profile{background:transparent}

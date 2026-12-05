@@ -25,32 +25,6 @@
   <a href="https://github.com/foxhole-team/foxhole-db"><img src="assets/readme/repo-db.svg" alt="FoxHole DB" width="144" height="40"></a>
 </p>
 
-## App screens in READMEs
-
-The guide renders the Guard, VPN and OpenWrt examples from HTML, with shared language and palette settings. Update the matching components under `assets/app-screens/` along with visible app changes. To refresh the labels, map geometry and artwork from the source checkouts, run:
-
-```sh
-python3 scripts/build_screen_data.py --vpn /path/to/vpn --guard /path/to/guard --openwrt /path/to/openwrt --output assets/app-screens
-```
-
-Export a PNG from the same component when a repository README needs an image. Node.js 22+ and local Chromium, Brave or Google Chrome are required.
-
-```sh
-node scripts/export_screen.mjs --screen vpn-main --lang ru --theme dark --out vpn-ru.png
-```
-
-Available screens are `vpn-main`, `vpn-router-full`, `guard-main`, `guard-router` and `dashboard`. Use `--help` for palette, accent and browser options. Keep approved exports in the Guide repository and link each consuming README to the image at a published Guide commit. Link the image to the interactive guide. Store screenshots supplied by the owner remain independent of these generated examples.
-
-Guard and VPN load the published Guide over HTTPS from GitHub Pages and reuse its public resources for up to seven days. Their only local Guide UI is the themed preloader. When the device is offline, it shows an offline message until internet access returns. Site changes can be reviewed locally before publication.
-
-The interactive demo reuses the OpenWrt web panel with an in-memory data adapter. Rebuild its pack from the matching OpenWrt source checkout:
-
-```sh
-python3 scripts/build_panel_demo.py --openwrt /path/to/openwrt --output assets/panel-demo --qr-svg scripts/panel-demo-qr.svg
-```
-
-To share the entire guide as a single offline HTML file, run `python3 scripts/export_html.py /path/outside/the/checkout/guide.html`.
-
 ## Repository
 
 | Path | Contents |

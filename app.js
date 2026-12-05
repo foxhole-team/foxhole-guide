@@ -269,6 +269,17 @@
       const verification=document.createElement('a');verification.href='#verification';
       verification.textContent=installHeading.textContent;installHeading.replaceChildren(verification);
     }
+    for (const heading of $$('.guide-section h2, .guide-section h3',content)) {
+      const sectionId=heading.closest('.guide-section').id;
+      heading.insertAdjacentHTML('afterbegin',icon(SECTION_ICONS[sectionId] || 'book'));
+    }
+    for (const link of $$('#overview table:first-of-type tbody td:first-child a',content)) {
+      const repo=link.getAttribute('href').match(/^https:\/\/github\.com\/foxhole-team\/foxhole-(vpn|guard|core|openwrt-client|db)\/?$/);
+      if (repo) {
+        link.classList.add('ecosystem-link');
+        link.insertAdjacentHTML('afterbegin',icon('repo-'+repo[1].replace('-client','')));
+      }
+    }
     $$('table',content).forEach(table=>{
       let wrap=table.parentElement;
       if(!wrap.classList.contains('table-wrap')){wrap=document.createElement('div');table.before(wrap);wrap.append(table);}

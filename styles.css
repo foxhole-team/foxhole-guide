@@ -672,3 +672,28 @@ html[data-native-guide] .mobile-reader-tools { display: flex; }
 
 .footer-links [data-language-shortcut]{display:inline-flex;align-items:center;gap:.4em}
 .footer-links .country-flag{width:1.05em;height:.7em}
+
+html[data-native-guide] .hero-media .phone-preview{
+  inline-size:clamp(154px,53vw,226px);max-inline-size:100%;min-inline-size:0;
+}
+#hero-phone{display:block;position:relative;aspect-ratio:360/780}
+#hero-phone:not([data-painted="true"])::after{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:var(--bg) url("assets/app-screens/hero-poster-dark.webp") center/cover no-repeat;
+}
+[data-theme="light"] #hero-phone:not([data-painted="true"])::after{background-image:url("assets/app-screens/hero-poster-light.webp")}
+[data-theme="night"] #hero-phone:not([data-painted="true"])::after{background-image:url("assets/app-screens/hero-poster-night.webp")}
+
+.guide-section :is(h2,h3) > svg {
+  width: .75em;
+  height: .75em;
+  width: 1cap;
+  height: 1cap;
+  margin-inline-end: .3em;
+  vertical-align: baseline;
+  color: var(--accent);
+}
+.guide-section h3:has(> svg) {padding-inline: 0}
+.guide-section h3:has(> svg)::before {display: none}
+.guide-section a.ecosystem-link {display: inline-flex; align-items: center; gap: .5em}
+.ecosystem-link svg {width: 1.2em; height: 1.2em; flex: none; color: var(--accent)}

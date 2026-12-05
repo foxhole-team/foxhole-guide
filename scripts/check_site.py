@@ -624,7 +624,8 @@ def main() -> int:
         'panel-pack.js', 'panel-demo.js', 'panel-demo.css', 'OPENWRT-LICENSE.txt', 'ASSET-NOTICES.txt',
     ))
     required.update('assets/app-screens/' + name for name in (
-        'app-screens.css', 'app-screens.js', 'screen-data.js', 'fox-brand.webp', 'Tabler-MIT.txt', 'NaturalEarth-PUBLIC-DOMAIN.txt',
+        'app-screens.css', 'app-screens.js', 'screen-data.js', 'fox-brand.webp',
+        'hero-poster-dark.webp', 'hero-poster-night.webp', 'hero-poster-light.webp', 'Tabler-MIT.txt', 'NaturalEarth-PUBLIC-DOMAIN.txt',
     ))
     required.update(f'content/{locale}.json' for locale in LOCALES)
     required.update(f'assets/fonts/{name}' for name in font_files)

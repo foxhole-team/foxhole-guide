@@ -408,7 +408,11 @@
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
     #else
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
     #endif
     uniform sampler2D uLcd;
     varying vec3 vColor; varying vec2 vUV; varying float vDisplay;
@@ -493,7 +497,6 @@
   }
 
   // Software fallback projects the same mesh continuously and resolves depth in a bounded local image.
-  const cpuBudgets=[48000,76000,110000,158000];
   const littleEndian=new Uint8Array(new Uint32Array([0x01020304]).buffer)[0]===4;
   const rgbaWord=(r,g,b)=>littleEndian ? (255<<24)|(b<<16)|(g<<8)|r : (r<<24)|(g<<16)|(b<<8)|255;
   function lcdTextureIndex(panel,u,v) {
@@ -560,7 +563,7 @@
       this.glassLayer=document.createElement('canvas');this.glassLayer.width=this.glassLayer.height=1;
       this.glassContext=this.glassLayer.getContext('2d');
       this.inks=new Uint32Array(scene.vertices.length/30);
-      this.still=still;this.frameInterval=1000/24;this.level=2;this.fastFrames=0;
+      this.still=still;this.frameInterval=1000/30;
       this.discrete=false;
     }
     setTheme(look,vpnClock=false){
@@ -578,9 +581,10 @@
         this.texture=new Uint32Array(pixels.data.buffer);
       }
     }
-    draw(cam, settled){
+    draw(cam){
       const start=performance.now(),canvas=this.c.canvas,v=this.materialVertices,p=this.projected;
-      const fit=(this.still || (settled && cam.cy > .3)) ? 1 : Math.min(1,Math.sqrt(cpuBudgets[this.level]/(canvas.width*canvas.height)));
+      // Preserve silhouette and port detail throughout a turn. Pace slower CPU frames instead.
+      const fit=this.still ? 1 : Math.min(1,Math.sqrt(1600000/(canvas.width*canvas.height)));
       const w=Math.max(1,Math.round(canvas.width*fit)),h=Math.max(1,Math.round(canvas.height*fit));
       if(!this.frame || this.frame.width!==w || this.frame.height!==h){
         this.scratch.width=w;this.scratch.height=h;this.frame=this.sctx.createImageData(w,h);
@@ -621,9 +625,7 @@
       if(littleEndian && cam.cy>.24)for(const tri of this.glassTriangles)paintGlass(this,tri,w,h);
       if(!this.still){
         const took=performance.now()-start;
-        if(took>30){this.level=Math.max(0,this.level-1);this.fastFrames=0;}
-        else if(took<12 && ++this.fastFrames>=10){this.level=Math.min(cpuBudgets.length-1,this.level+1);this.fastFrames=0;}
-        else if(took>=12)this.fastFrames=0;
+        this.frameInterval=.75*this.frameInterval+.25*clamp(took*1.15,1000/45,1000/18);
       }
     }
     dispose(){}
@@ -804,7 +806,7 @@
       if (this.renderer || this.failed) return;
       try {
         this.scene = readScene();
-        const gl = this.canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
+        const gl = this.canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});
         if (gl) {
           try {
             this.renderer = new GpuRenderer(this.canvas,this.scene,gl);
@@ -828,7 +830,7 @@
       const {width,height} = this.stage.getBoundingClientRect();
       if (!width || !height) return;
       this.w = width; this.h = height;
-      const ratio = Math.min(window.devicePixelRatio || 1,2,Math.sqrt(1600000/(width*height)));
+      const ratio = Math.min(window.devicePixelRatio || 1,3,Math.sqrt(3000000/(width*height)));
       const w = Math.round(width*ratio), h = Math.round(height*ratio);
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w; this.canvas.height = h;
@@ -913,7 +915,7 @@
         cam.sy=Math.sin(yaw); cam.cy=Math.cos(yaw);
         if(this.lcdZoom && i===0 && this.position<.02){cam.cy=1;cam.sy=0;cam.ct=1;cam.st=0;cam.scale*=1.18;}
         else fitTourHandles(cam,this.scene);
-        this.renderer.draw(cam, this.position === this.target && this.offset === this.targetOffset); this.placePins(cam);
+        this.renderer.draw(cam); this.placePins(cam);
         this.drawn=true; this.dirty=false;
       }
       if (!snap && (this.position !== this.target || this.offset !== this.targetOffset)) this.schedule();
