@@ -306,7 +306,7 @@
   function camera(width, height, position, path=poses) {
     const segment = Math.min(Math.floor(position), path.length-2);
     let t = position-segment;
-    t = t*t*(3-2*t);
+    if (path !== tourPoses) t = t*t*(3-2*t);
     const lerp = prop => path[segment][prop]*(1-t)+path[segment+1][prop]*t;
     const yaw = lerp('yaw'), tilt = lerp('tilt');
     const scale = Math.min(width/8.4,height/5.65)*lerp('zoom');
@@ -563,7 +563,7 @@
       this.glassLayer=document.createElement('canvas');this.glassLayer.width=this.glassLayer.height=1;
       this.glassContext=this.glassLayer.getContext('2d');
       this.inks=new Uint32Array(scene.vertices.length/30);
-      this.still=still;this.frameInterval=1000/30;
+      this.still=still;
       this.discrete=false;
     }
     setTheme(look,vpnClock=false){
@@ -582,7 +582,7 @@
       }
     }
     draw(cam,moving=false){
-      const start=performance.now(),canvas=this.c.canvas,v=this.materialVertices,p=this.projected;
+      const canvas=this.c.canvas,v=this.materialVertices,p=this.projected;
       // Rasterize fewer pixels during motion and restore fine port detail on the final frame.
       const pixelBudget=moving ? 360000 : 1600000;
       const fit=this.still ? 1 : Math.min(1,Math.sqrt(pixelBudget/(canvas.width*canvas.height)));
@@ -624,10 +624,6 @@
       this.sctx.putImageData(this.frame,0,0);this.c.clearRect(0,0,canvas.width,canvas.height);
       this.c.drawImage(this.scratch,0,0,canvas.width,canvas.height);
       if(littleEndian && cam.cy>.24)for(const tri of this.glassTriangles)paintGlass(this,tri,w,h);
-      if(!this.still){
-        const took=performance.now()-start;
-        this.frameInterval=.75*this.frameInterval+.25*clamp(took*1.15,1000/60,1000/18);
-      }
     }
     dispose(){}
   }
@@ -831,31 +827,35 @@
       const {width,height} = this.stage.getBoundingClientRect();
       if (!width || !height) return;
       this.w = width; this.h = height;
-      const ratio = Math.min(window.devicePixelRatio || 1,3,Math.sqrt(3000000/(width*height)));
-      const w = Math.round(width*ratio), h = Math.round(height*ratio);
-      if (this.canvas.width !== w || this.canvas.height !== h) {
-        this.canvas.width = w; this.canvas.height = h;
-      }
       const top = this.getBoundingClientRect().top + window.scrollY;
       this.pageStart = top - window.innerHeight * .70;
       this.travel = this.offsetHeight + window.innerHeight * .38;
       if (!this.media.matches) this.updateScroll();
       this.schedule(true);
     }
+    resizeBuffer(moving) {
+      const {w:width,h:height}=this;
+      const budget=moving ? 600000 : 3000000;
+      const ratio = Math.min(window.devicePixelRatio || 1,3,Math.sqrt(budget/(width*height)));
+      const w = Math.round(width*ratio), h = Math.round(height*ratio);
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w; this.canvas.height = h;
+      }
+    }
     scrollValue() {
       if (!this.travel || this.travel<=0) return this.target;
-      return clamp(finalStop*(window.scrollY-this.pageStart)/this.travel,0,finalStop);
+      // Map distance to angle so closely spaced ports do not slow the turn.
+      const angle=2*Math.PI*clamp((window.scrollY-this.pageStart)/this.travel,0,1);
+      const next=tourStops.findIndex(stop=>stop.yaw>=angle);
+      if (next<=0) return 0;
+      const from=tourStops[next-1].yaw;
+      return next-1+(angle-from)/(tourStops[next].yaw-from);
     }
     updateScroll() {
       const raw=this.scrollValue();
-      if(this.lastScrollValue===undefined || raw>this.lastScrollValue){
-        this.target=raw;
-        this.overrideStep=null;
-      } else if(raw<this.lastScrollValue){
-        // Scrolling back releases the page. Resume from the front on a fresh visit.
-        if(raw===0){this.target=0;this.overrideStep=null;}
-      }
-      this.lastScrollValue=raw;
+      if (raw===this.lastScrollValue) return;
+      this.lastScrollValue=this.target=raw;
+      this.overrideStep=null;
     }
     select(i) {
       this.lcdZoom=false;this.overrideStep=i;
@@ -903,10 +903,10 @@
     draw(time) {
       this.frame = 0;
       if (this.scrollPending) { this.scrollPending=false; this.updateScroll(); }
-      if (this.drawn && !this.dragging && this.renderer.frameInterval && time-this.tickTime<this.renderer.frameInterval) { this.schedule(); return; }
       const snap = this.media.matches || this.renderer.discrete || !this.drawn;
       const delta = this.target-this.position, offsetDelta = this.targetOffset-this.offset;
-      const factor = snap ? 1 : 1-Math.exp(-clamp(time-this.tickTime,1,64)/85);
+      const duration = this.overrideStep == null ? 24 : 85;
+      const factor = snap ? 1 : 1-Math.exp(-clamp(time-this.tickTime,1,64)/duration);
       const last = this.position, lastOffset = this.offset;
       this.position = Math.abs(delta)<.001 ? this.target : this.position+delta*factor;
       this.offset = this.dragging || Math.abs(offsetDelta)<.001 ? this.targetOffset : this.offset+offsetDelta*factor;
@@ -921,6 +921,7 @@
         cam.sy=Math.sin(yaw); cam.cy=Math.cos(yaw);
         if(this.lcdZoom && i===0 && this.position<.02){cam.cy=1;cam.sy=0;cam.ct=1;cam.st=0;cam.scale*=1.18;}
         else fitTourHandles(cam,this.scene);
+        this.resizeBuffer(moving);
         this.renderer.draw(cam,moving); this.placePins(cam);
         this.drawn=true; this.dirty=false;
       }
