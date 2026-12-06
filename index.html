@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="night">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -180,7 +180,7 @@
       const paletteId = hasUrlAppearance ? params.get('palette') : read('fh-guide-palette');
       const palette = savedTheme !== 'night' && named.find(item=>item.id===paletteId);
       const base = palette ? palette.base : choices.includes(savedTheme) ? savedTheme
-        : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        : 'night';
       const accent = hasUrlAppearance ? params.get('accent') : read('fh-guide-accent');
       if (palette) document.documentElement.dataset.palette = palette.id;
       if (palette && ['mint','gold','coral','blue'].includes(accent)) document.documentElement.dataset.accent = accent;
@@ -266,7 +266,7 @@
     </div>
     <div class="startup-field preference-control">
       <label id="startup-theme-field-label" data-i18n="appearance">Оформление</label>
-      <button type="button" id="startup-theme-trigger" class="preference-trigger startup-preference-trigger" data-dropdown="startup-theme-menu" aria-haspopup="menu" aria-controls="startup-theme-menu" aria-expanded="false" aria-labelledby="startup-theme-field-label startup-theme-label"><span class="theme-choice-icon"><svg aria-hidden="true"><use id="startup-theme-icon" href="#icon-moon"/></svg></span><span id="startup-theme-label">FoxHole Original Dark</span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+      <button type="button" id="startup-theme-trigger" class="preference-trigger startup-preference-trigger" data-dropdown="startup-theme-menu" aria-haspopup="menu" aria-controls="startup-theme-menu" aria-expanded="false" aria-labelledby="startup-theme-field-label startup-theme-label"><span class="theme-choice-icon"><svg aria-hidden="true"><use id="startup-theme-icon" href="#icon-eclipse"/></svg></span><span id="startup-theme-label">Ночь</span><span id="startup-theme-palette" class="theme-palette palette-night" aria-hidden="true"><i></i><i></i><i></i></span><svg class="preference-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
       <div id="startup-theme-menu" class="preference-menu startup-preference-menu" role="menu" aria-labelledby="startup-theme-trigger" hidden><div id="startup-theme-options" role="presentation"></div></div>
     </div>
     <button type="button" id="startup-save" class="button button-primary startup-save"><svg aria-hidden="true"><use href="#icon-check"/></svg><span data-i18n="saveSettings">Сохранить</span></button>

@@ -697,3 +697,108 @@ html[data-native-guide] .hero-media .phone-preview{
 .guide-section h3:has(> svg)::before {display: none}
 .guide-section a.ecosystem-link {display: inline-flex; align-items: center; gap: .5em}
 .ecosystem-link svg {width: 1.2em; height: 1.2em; flex: none; color: var(--accent)}
+
+#startup-theme-trigger .theme-palette { margin-inline-start: auto; }
+#startup-theme-trigger .preference-chevron { margin-inline-start: 0; }
+#startup-theme-label { min-inline-size: 0; text-align: start; overflow-wrap: anywhere; }
+
+/* OpenWrt 1.1.0 memory requirements */
+.fh-night-mem {
+  --n-fg:#f2f2f2; --n-text:#c3c3c3; --n-soft:#a7a7a7; --n-line:#303030; --n-cell:#090909; --n-raised:#131313;
+  color-scheme:dark; color:var(--n-fg); background:#000; min-inline-size:0; container-type:inline-size;
+  font:400 16px/1.55 NotoSans, Inter, -apple-system, BlinkMacSystemFont,"Segoe UI",sans-serif;
+  text-rendering:optimizeLegibility; text-align:start; font-variant-numeric:tabular-nums;
+}
+.fh-night-mem *, .fh-night-mem *::before, .fh-night-mem *::after { box-sizing:border-box }
+.fh-night-mem .fm-icon { width:19px;height:19px;display:inline-block; flex:0 0 auto;vertical-align:-.24em; fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round }
+.fh-night-mem .fh-visually-hidden { position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap }
+.fh-night-mem .fh-table-frame { width:100%;border:1px solid var(--n-line);border-radius:16px;overflow:hidden;margin:0 }
+.fh-night-mem .fh-table { border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;margin:0;display:table;text-align:center }
+.fh-night-mem .fh-table colgroup:first-of-type {width:25%}
+.fh-night-mem .fh-table thead {display:table-header-group}
+.fh-night-mem .fh-table tbody {display:table-row-group}
+.fh-night-mem .fh-table tr {display:table-row;border:0;padding:0}
+.fh-night-mem .fh-table :is(th,td) {display:table-cell;border:0;margin:0;min-width:0;vertical-align:middle;padding:.85rem .64rem;font:inherit;color:inherit;text-align:center;letter-spacing:normal;text-transform:none}
+.fh-night-mem .fh-table thead th { background:var(--n-raised);color:var(--n-text);font-size:.81rem;line-height:1.32;font-weight:600;border-bottom:1px solid var(--n-line) }
+.fh-night-mem .fh-table thead tr:first-child th {padding:.85rem .65rem}
+.fh-night-mem .fh-table thead th[scope=colgroup] { font:650 .92rem/1.25 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.06em;color:#f1f1f1;border-inline-start:1px solid var(--n-line) }
+.fh-night-mem .fh-table thead th[scope=colgroup] svg {width:16px;height:16px;margin-inline-end:.18rem;color:#d0d0d0}
+.fh-night-mem .fh-table th.fh-first {text-align:start;padding-inline-start:1.25rem}
+.fh-night-mem .fh-first small {font-size:.7rem;color:#aaa;margin-inline-start:.3em;font-weight:500}
+.fh-night-mem .fh-table tbody tr {background:var(--n-cell)}
+.fh-night-mem .fh-table tbody tr:nth-child(even) {background:#101010}
+.fh-night-mem .fh-table tbody :is(th,td) {border-block-end:1px solid var(--n-line);background:transparent}
+.fh-night-mem .fh-table tbody tr:last-child > * {border-block-end:0}
+.fh-night-mem .fh-table tbody th {text-align:start;padding-inline-start:1.25rem;}
+.fh-night-mem .fh-name {display:flex;align-items:center;gap:.6rem;color:var(--n-fg);font-weight:650;line-height:1.35;font-size:1.02rem}
+.fh-night-mem .fh-role {display:block;color:var(--n-soft);margin-top:.2rem;font-size:.8rem;font-weight:400;line-height:1.35}
+.fh-night-mem .fh-table td {color:#e6e6e6;font:550 .99rem/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace;font-variant-numeric:tabular-nums}
+.fh-night-mem .fh-table :is(#fh-fa,#fh-ra), .fh-night-mem .fh-table tbody td:is(:nth-child(2),:nth-child(4)) {border-inline-start:1px solid var(--n-line)}
+.fh-night-mem .fh-cards-title {margin:clamp(1.35rem,3.3cqw,2.5rem) 0 .88rem;padding:0;
+  font:650 clamp(1.14rem,2.55cqw,1.72rem)/1.25 NotoSans,Inter,system-ui,sans-serif;letter-spacing:-.035em;color:var(--n-fg)}
+.fh-night-mem .fh-cards-title::before,.fh-night-mem .fh-cards-title>svg:not(.fm-icon),.fh-night-mem .fh-card h3::before,.fh-night-mem .fh-card h3>svg:not(.fm-icon) {display:none}
+.fh-night-mem h2.fh-packages-title {margin-block-start:0}
+.fh-night-mem .fh-flash-line {margin:.68rem 0 0;color:var(--n-text);font-size:.89rem;line-height:1.5}
+.fh-night-mem .fh-flash-line strong {color:var(--n-fg);font-weight:650}
+.fh-night-mem .fh-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.fh-night-mem .fh-card {min-width:0;background:#0e0e0e;border:1px solid var(--n-line);border-radius:15px;padding:clamp(1.05rem,2.05cqw,1.5rem)}
+.fh-night-mem .fh-mode {display:flex;align-items:center;gap:.4rem;color:var(--n-soft);font:600 .72rem/1.3 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.075em}
+.fh-night-mem .fh-card h3 {color:var(--n-fg);margin:.42rem 0 .86rem;padding:0;font:620 clamp(1.02rem,1.7cqw,1.13rem)/1.32 NotoSans,Inter,system-ui,sans-serif;letter-spacing:-.025em}
+.fh-night-mem .fh-stat {display:flex;align-items:baseline;flex-wrap:wrap;gap:.36rem;margin:0;color:var(--n-fg);font-size:1rem;line-height:1.1}
+.fh-night-mem .fh-stat b {font-size:clamp(1.65rem,3.1cqw,2.4rem);letter-spacing:-.065em;font-weight:620}
+.fh-night-mem .fh-stat span {font-weight:550;color:#d7d7d7}
+.fh-night-mem .fh-stat-label {color:var(--n-text);margin:.25rem 0 0;font-size:.88rem;line-height:1.4}
+.fh-night-mem .fh-detail {margin:.8rem 0 0;color:var(--n-soft);font-size:.83rem;line-height:1.48}
+.fh-night-mem code {color:#ddd;font: .94em ui-monospace,"SFMono-Regular",Consolas,monospace;padding:0;background:transparent}
+.fh-night-mem :focus-visible {outline:2px solid #eee;outline-offset:3px}
+@container(max-width:650px) {
+  .fh-night-mem .fh-table {display:block}
+  .fh-night-mem .fh-table colgroup {display:none}
+  .fh-night-mem .fh-table :is(thead,tbody) {display:block}
+  .fh-night-mem .fh-table tr {display:grid;grid-template-columns:1.05fr 1fr 1.08fr}
+  .fh-night-mem .fh-table thead tr:first-child th {display:block;padding:.75rem .45rem;text-align:start;font-size:.75rem}
+  .fh-night-mem .fh-table thead tr:first-child th:first-child {padding-inline-start:.65rem}
+  .fh-night-mem .fh-table thead tr:nth-child(2) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .fh-night-mem .fh-table thead th[scope=colgroup] svg {width:14px;height:14px}
+  .fh-night-mem .fh-table tbody tr {padding:0;gap:0;border-bottom:1px solid var(--n-line)}
+  .fh-night-mem .fh-table tbody tr:last-child {border-bottom:0}
+  .fh-night-mem .fh-table tbody tr > * {display:block;background:transparent;border:0;min-width:0}
+  .fh-night-mem .fh-table tbody th {grid-column:1;grid-row:1/4;padding:.75rem .45rem .7rem .65rem}
+  .fh-night-mem .fh-name {display:block;font-size:.88rem;overflow-wrap:anywhere}
+  .fh-night-mem .fh-name svg {display:block;width:17px;height:17px;margin-bottom:.35rem}
+  .fh-night-mem .fh-role {font-size:.71rem;line-height:1.32}
+  .fh-night-mem .fh-table tbody tr > td {display:block;border-inline-start:1px solid var(--n-line);text-align:start;padding:.22rem .5rem;line-height:1.25;font-size:.84rem}
+  .fh-night-mem .fh-table tbody td::before {display:block;content:attr(data-short);font:400 .65rem/1.24 NotoSans,Inter,system-ui,sans-serif;color:var(--n-soft);margin-bottom:.1rem}
+  .fh-night-mem .fh-table tbody td:nth-child(2) {grid-row:1;grid-column:2;padding-block-start:.65rem}
+  .fh-night-mem .fh-table tbody td:nth-child(3) {grid-row:2/4;grid-column:2}
+  .fh-night-mem .fh-table tbody td:nth-child(4) {grid-row:1;grid-column:3;padding-block-start:.65rem}
+  .fh-night-mem .fh-table tbody td:nth-child(5) {grid-row:2;grid-column:3}
+  .fh-night-mem .fh-table tbody td:nth-child(6) {grid-row:3;grid-column:3;padding-block-end:.65rem}
+  .fh-night-mem .fh-grid {gap:.62rem}
+}
+@container(max-width:520px) {
+  .fh-night-mem .fh-grid {grid-template-columns:1fr}
+  .fh-night-mem .fh-card {padding:.95rem 1rem}
+  .fh-night-mem .fh-cards-title {margin-top:1.35rem}
+}
+
+
+.fh-night-mem .fh-hardware-title { margin-block-start:0; margin-block-end:.4rem }
+.fh-night-mem .fh-hardware-intro { color:var(--n-text); font-size:.9rem; line-height:1.5; margin:0 0 1rem }
+.fh-night-mem .fh-hardware { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin:0 0 clamp(1.4rem,3.2cqw,2.35rem) }
+.fh-night-mem .fh-spec { min-width:0; padding:clamp(.9rem,2cqw,1.35rem); background:var(--n-cell); border:1px solid var(--n-line); border-radius:15px }
+.fh-night-mem .fh-spec h3 { display:flex; align-items:center; gap:.55rem; margin:0 0 .75rem; padding:0; font:650 1.02rem/1.35 NotoSans,Inter,system-ui,sans-serif; letter-spacing:-.015em; color:var(--n-fg) }
+.fh-night-mem .fh-spec h3::before,.fh-night-mem .fh-spec h3 > svg:not(.fm-icon) { display:none }
+.fh-night-mem .fh-spec h3 .fm-icon { width:18px; height:18px; margin:0 }
+.fh-night-mem .fh-spec dl { margin:0 }
+.fh-night-mem .fh-spec dl>div { display:flex; justify-content:space-between; align-items:baseline; gap:.7rem; border-top:1px solid var(--n-line); padding:.36rem 0 }
+.fh-night-mem .fh-spec dl>div:last-child { padding-bottom:0 }
+.fh-night-mem .fh-spec dt { color:var(--n-soft); font-size:.86rem }
+.fh-night-mem .fh-spec dd { margin:0; color:var(--n-fg); text-align:end; font-size:.96rem; font-weight:650; font-variant-numeric:tabular-nums }
+@container(max-width:600px) { .fh-night-mem .fh-hardware { grid-template-columns:1fr; gap:.65rem } }
+
+.fh-night-mem .fh-cards-title, .fh-night-mem .fh-card h3 {display:flex; align-items:center; gap:.55em}
+.fh-night-mem .fh-cards-title > svg.fm-icon, .fh-night-mem .fh-card h3 > svg.fm-icon, .fh-night-mem .fh-spec h3 > svg.fm-icon {
+  display:block; width:1.05em; height:1.05em; flex:0 0 auto; margin:0; color:inherit;
+  fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round;
+}

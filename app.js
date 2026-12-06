@@ -26,7 +26,7 @@
   const queryLanguage = new URLSearchParams(location.search).get('lang');
   // The head initializer resolves URL, saved and browser preferences before paint.
   let language = validLanguage(document.documentElement.lang) ? document.documentElement.lang : 'en';
-  let theme = validTheme(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'dark';
+  let theme = validTheme(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'night';
   let openPreference = null;
   let preferenceReturnFocus = null;
   let navigationTicket = 0;
@@ -85,16 +85,23 @@
     $('#language-menu .language-options').innerHTML=LOCALES.map(item=>languageOptionMarkup(item,'language')).join('');
   }
 
+  function swatchColors(item) {
+    return item.swatch ? item.swatch.map(color=>`<i style="background:${color}"></i>`).join('') : '<i></i><i></i><i></i>';
+  }
+
   function appearanceOption(item,startup) {
     const attr = startup ? 'data-startup-theme' : item.name ? 'data-palette-choice' : 'data-set-theme';
     const glyph = item.name ? 'palette' : THEME_ICONS[item.base];
-    const colors = item.swatch ? item.swatch.map(color=>`<i style="background:${color}"></i>`).join('') : '<i></i><i></i><i></i>';
+    const colors = swatchColors(item);
     return `<button type="button" class="preference-option theme-choice" role="menuitemradio" ${attr}="${item.id}" aria-checked="false" tabindex="-1"><span class="theme-choice-icon">${icon(glyph)}</span><strong ${item.name?'':'data-i18n="'+item.id+'"'}>${escapeHtml(item.name||t(item.id))}</strong><span class="theme-palette palette-${item.base}" aria-hidden="true">${colors}</span><svg class="preference-check" aria-hidden="true"><use href="#icon-check"/></svg></button>`;
   }
 
   function syncAppearance() {
     const current = appearances.find(item=>item.id===(layout.palette || theme));
     if (!current) return;
+    const sample = $('#startup-theme-palette');
+    sample.className='theme-palette palette-'+current.base;
+    sample.innerHTML=swatchColors(current);
     const label = current.name || t(current.base), glyph = current.name ? 'palette' : THEME_ICONS[current.base];
     for (const selector of ['#current-theme-name','#startup-theme-label']) $(selector).textContent=label;
     for (const selector of ['#current-theme-icon','#startup-theme-icon']) $(selector).setAttribute('href','#icon-'+glyph);
@@ -270,6 +277,7 @@
       verification.textContent=installHeading.textContent;installHeading.replaceChildren(verification);
     }
     for (const heading of $$('.guide-section h2, .guide-section h3',content)) {
+      if (heading.querySelector('svg')) continue;
       const sectionId=heading.closest('.guide-section').id;
       heading.insertAdjacentHTML('afterbegin',icon(SECTION_ICONS[sectionId] || 'book'));
     }
@@ -281,6 +289,7 @@
       }
     }
     $$('table',content).forEach(table=>{
+      if (table.closest('.fh-night-mem')) return;
       let wrap=table.parentElement;
       if(!wrap.classList.contains('table-wrap')){wrap=document.createElement('div');table.before(wrap);wrap.append(table);}
       wrap.classList.add('table-scroll');
