@@ -131,6 +131,12 @@
     "saveSettings": "Enregistrer"
   },
   "routerTour": {
+    "skip": "Passer la rotation",
+    "loading": "Chargement du modèle…",
+    "inspect": "Examiner le routeur",
+    "close": "Fermer la vue",
+    "front": "Routeur FoxHole vu de face",
+    "unavailable": "Impossible d’ouvrir le modèle 3D. Réessayez.",
     "label": "Visite du routeur",
     "previous": "Vue précédente",
     "next": "Vue suivante",

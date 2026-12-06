@@ -131,6 +131,12 @@
     "saveSettings": "保存"
   },
   "routerTour": {
+    "skip": "回転をスキップ",
+    "loading": "モデルを読み込み中…",
+    "inspect": "ルーターを詳しく見る",
+    "close": "閉じる",
+    "front": "FoxHole ルーターの正面",
+    "unavailable": "3Dモデルを開けませんでした。もう一度お試しください。",
     "label": "ルーターの各部",
     "previous": "前の表示",
     "next": "次の表示",

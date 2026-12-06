@@ -131,6 +131,12 @@
     "saveSettings": "Speichern"
   },
   "routerTour": {
+    "skip": "Drehung überspringen",
+    "loading": "Modell wird geladen…",
+    "inspect": "Router ansehen",
+    "close": "Ansicht schließen",
+    "front": "FoxHole-Router, Vorderansicht",
+    "unavailable": "Das 3D-Modell konnte nicht geöffnet werden. Bitte erneut versuchen.",
     "label": "Router-Rundgang",
     "previous": "Vorherige Ansicht",
     "next": "Nächste Ansicht",

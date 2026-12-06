@@ -589,6 +589,9 @@ def main() -> int:
     required = {
         'assets/router-tour/router-tour.js', 'assets/router-tour/router-tour.css',
         'assets/router-tour/router-model.js', 'assets/router-tour/MODEL-LICENSE.txt',
+        'assets/router-tour/router-loader.js', 'assets/router-tour/router-intro.js',
+        *(f'assets/router-tour/posters/turn-{theme}.mp4' for theme in ('dark', 'light', 'night')),
+        *(f'assets/router-tour/posters/front-{theme}.webp' for theme in ('dark', 'light', 'night')),
         'index.html', 'styles.css', 'app.js', 'assets/content.js', 'README.md',
         'assets/app-screens/readme-views.js', 'assets/app-screens/readme-views.css',
         'scripts/build_content.py', 'scripts/check_site.py', 'scripts/configure_pages.py', 'scripts/export_screen.mjs', 'scripts/export_html.py', 'scripts/build_screen_data.py', 'scripts/build_panel_demo.py', 'scripts/panel-demo-qr.svg', 

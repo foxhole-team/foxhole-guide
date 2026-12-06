@@ -32,7 +32,7 @@ The colour and monochrome logos are in `assets/images/`, alongside site icons an
 
 ## Interactive router model
 
-The guide uses the four-port router model bundled with the FoxHole Android apps, licensed under GPL-3.0-or-later. The offline viewer embeds the model in `assets/router-tour/router-model.js`. The accompanying [model licence](assets/router-tour/MODEL-LICENSE.txt) is included with the viewer. The network readings shown in its callouts are demonstration values.
+The guide uses the four-port router model bundled with the FoxHole Android apps, licensed under GPL-3.0-or-later. The offline viewer embeds the model in `assets/router-tour/router-model.js`. The accompanying [model licence](assets/router-tour/MODEL-LICENSE.txt) is included with the viewer. The network readings shown in its callouts are demonstration values. The front-view WebP images and the three H.264 turns in `assets/router-tour/posters/` were rendered from this model with the guide renderer.
 
 ## Fonts
 

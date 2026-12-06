@@ -564,7 +564,8 @@
       this.glassContext=this.glassLayer.getContext('2d');
       this.inks=new Uint32Array(scene.vertices.length/30);
       this.still=still;
-      this.discrete=false;
+      // Without a GPU, draw one still per explicitly selected view.
+      this.discrete=true;
     }
     setTheme(look,vpnClock=false){
       const vertices=shadedGeometry(this.scene,look,this.sample);
@@ -674,7 +675,6 @@
       this.abort = new AbortController();
       const opts = {signal:this.abort.signal};
       this.position = this.target = this.step = this.offset = this.targetOffset = 0;
-      this.style.setProperty('--fh-tour-stop-count',String(finalStop));
       this.frame = 0; this.tickTime = 0; this.openCard = true; this.drawn = false;
       this.replaceChildren();
       const sticky = this.sticky = element('div','fh-tour-sticky',this);
@@ -720,27 +720,22 @@
         if(box?.inlineSize && box.blockSize){this.cardSize={width:box.inlineSize,height:box.blockSize};this.schedule(true);}
       });
       this.cardMeasure.observe(this.card);
-      this.resize.observe(this.stage); this.resize.observe(this.sticky); this.resize.observe(document.body);
-      this.observed = new IntersectionObserver(([entry]) => {
-        this.visible = entry.isIntersecting;
+      this.resize.observe(this.stage);
+      const updateVisibility = () => {
+        this.visible = this.inView && !document.hidden;
         if (this.visible) this.measure();
-        else {
-          document.documentElement.removeAttribute('data-router-reading');
-          if (this.frame) { cancelAnimationFrame(this.frame); this.frame = 0; }
-        }
-      },{rootMargin:'200px 0px'});
+        else if (this.frame) { cancelAnimationFrame(this.frame); this.frame = 0; }
+      };
+      this.observed = new IntersectionObserver(entries => {
+        this.inView = entries[entries.length - 1].isIntersecting;
+        updateVisibility();
+      });
       this.observed.observe(this);
-      window.addEventListener('scroll',() => {
-        if (!this.visible || this.media.matches) return;
-        this.targetOffset = 0;
-        this.scrollPending=true;
-        this.schedule();
-      },{passive:true,signal:this.abort.signal});
-      window.addEventListener('resize',() => this.measure(),opts);
+      document.addEventListener('visibilitychange',updateVisibility,opts);
       this.stage.addEventListener('keydown',event=>{
         const rtl=document.documentElement.dir==='rtl';
         const delta=event.key==='ArrowRight'?(rtl?-1:1):event.key==='ArrowLeft'?(rtl?1:-1):0;
-        if(delta){event.preventDefault();this.select(clamp(this.step+delta,0,finalStop));}
+        if(delta){event.preventDefault();this.navigate(delta);}
       },opts);
       this.enableDrag(opts);
     }
@@ -803,7 +798,7 @@
       if (this.renderer || this.failed) return;
       try {
         this.scene = readScene();
-        const gl = this.canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});
+        const gl = this.canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
         if (gl) {
           try {
             this.renderer = new GpuRenderer(this.canvas,this.scene,gl);
@@ -818,7 +813,7 @@
         } else this.renderer = new FlatRenderer(this.canvas,this.scene);
         this.refreshTheme(); this.updateReadout();
       } catch {
-        this.failed = true; this.stage.classList.add('fh-tour-unavailable');
+        this.failed = true; this.dispatchEvent(new Event('router-error'));
       }
     }
     measure() {
@@ -827,49 +822,38 @@
       const {width,height} = this.stage.getBoundingClientRect();
       if (!width || !height) return;
       this.w = width; this.h = height;
-      const top = this.getBoundingClientRect().top + window.scrollY;
-      this.pageStart = top - window.innerHeight * .70;
-      this.travel = this.offsetHeight + window.innerHeight * .38;
-      if (!this.media.matches) this.updateScroll();
       this.schedule(true);
     }
-    resizeBuffer(moving) {
+    resizeBuffer() {
       const {w:width,h:height}=this;
-      const budget=moving ? 600000 : 3000000;
-      const ratio = Math.min(window.devicePixelRatio || 1,3,Math.sqrt(budget/(width*height)));
+      const budget = this.renderer.discrete ? 320000 : 900000;
+      const ratio = Math.min(window.devicePixelRatio || 1,2,Math.sqrt(budget/(width*height)));
       const w = Math.round(width*ratio), h = Math.round(height*ratio);
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w; this.canvas.height = h;
       }
     }
-    scrollValue() {
-      if (!this.travel || this.travel<=0) return this.target;
-      // Map distance to angle so closely spaced ports do not slow the turn.
-      const angle=2*Math.PI*clamp((window.scrollY-this.pageStart)/this.travel,0,1);
-      const next=tourStops.findIndex(stop=>stop.yaw>=angle);
-      if (next<=0) return 0;
-      const from=tourStops[next-1].yaw;
-      return next-1+(angle-from)/(tourStops[next].yaw-from);
-    }
-    updateScroll() {
-      const raw=this.scrollValue();
-      if (raw===this.lastScrollValue) return;
-      this.lastScrollValue=this.target=raw;
-      this.overrideStep=null;
+    navigate(delta) {
+      this.select(clamp(this.step + delta, 0, finalStop));
     }
     select(i) {
-      this.lcdZoom=false;this.overrideStep=i;
+      this.lcdZoom=false;
       this.target = i; this.step = i; this.openCard = true;
       this.targetOffset = 0; this.updateReadout(); this.schedule(true);
+    }
+    showFront() {
+      this.position = finalStop;
+      this.offset = 0;
+      this.select(finalStop);
     }
     enableDrag(opts) {
       let drag,dragged=false;
       this.stage.addEventListener('click',e=>{
-        if(e.target===this.canvas && !dragged && this.hitsBody(e))this.select(visitIndex.get(14));
+        if(e.target===this.canvas && !dragged && this.hitsBody(e))this.showFront();
       },opts);
       this.stage.addEventListener('pointerdown',e => {
         dragged=false;
-        if (e.button !== 0 || e.target !== this.canvas || !this.renderer || this.renderer.discrete) return;
+        if (e.button !== 0 || e.target !== this.canvas || !this.renderer) return;
         drag = {id:e.pointerId,x:e.clientX,y:e.clientY,offset:this.targetOffset,locked:false};
       },opts);
       this.stage.addEventListener('pointermove',e => {
@@ -881,12 +865,16 @@
           drag.locked = true;dragged=true;this.dragging=true;this.lcdZoom=false;
           this.stage.setPointerCapture(e.pointerId);
         }
+        if (this.renderer.discrete) return;
         this.targetOffset = drag.offset+dx*2*Math.PI/Math.max(220,this.w);
         this.schedule();
       },opts);
       const release = event => {
         if (!drag || (event && event.pointerId !== drag.id)) return;
+        const dx = event ? event.clientX - drag.x : 0;
+        const stepSwipe = this.renderer?.discrete && drag.locked && event?.type === 'pointerup' && Math.abs(dx) >= 18;
         drag = null;
+        if (stepSwipe) this.navigate(Math.sign(dx));
         if (this.dragging) { this.dragging=false; this.schedule(true); }
       };
       this.stage.addEventListener('pointerup',release,opts);
@@ -902,18 +890,16 @@
     }
     draw(time) {
       this.frame = 0;
-      if (this.scrollPending) { this.scrollPending=false; this.updateScroll(); }
       const snap = this.media.matches || this.renderer.discrete || !this.drawn;
       const delta = this.target-this.position, offsetDelta = this.targetOffset-this.offset;
-      const duration = this.overrideStep == null ? 24 : 85;
+      const duration = 135;
       const factor = snap ? 1 : 1-Math.exp(-clamp(time-this.tickTime,1,64)/duration);
       const last = this.position, lastOffset = this.offset;
       this.position = Math.abs(delta)<.001 ? this.target : this.position+delta*factor;
       this.offset = this.dragging || Math.abs(offsetDelta)<.001 ? this.targetOffset : this.offset+offsetDelta*factor;
       this.tickTime = time;
-      const i = this.overrideStep??Math.round(this.position);
-      if (i !== this.step) { this.step=i; this.lcdZoom=false; this.openCard=true; this.updateReadout(); this.dirty=true; }
-      const pos = this.renderer.discrete || this.media.matches ? i : this.position;
+      const i = this.step;
+      const pos = snap ? this.target : this.position;
       const moving=this.dragging || this.position!==this.target || this.offset!==this.targetOffset;
       if (this.dirty || (!this.renderer.discrete && (last !== this.position || lastOffset !== this.offset))) {
         const cam = camera(this.w,this.h,pos,tourPoses);
@@ -921,9 +907,11 @@
         cam.sy=Math.sin(yaw); cam.cy=Math.cos(yaw);
         if(this.lcdZoom && i===0 && this.position<.02){cam.cy=1;cam.sy=0;cam.ct=1;cam.st=0;cam.scale*=1.18;}
         else fitTourHandles(cam,this.scene);
-        this.resizeBuffer(moving);
+        this.resizeBuffer();
         this.renderer.draw(cam,moving); this.placePins(cam);
+        const firstDraw = !this.drawn;
         this.drawn=true; this.dirty=false;
+        if (firstDraw) this.dispatchEvent(new Event('router-ready'));
       }
       if (!snap && (this.position !== this.target || this.offset !== this.targetOffset)) this.schedule();
     }
@@ -939,7 +927,7 @@
         const zoom=this.step!==index || !this.lcdZoom;
         this.select(index);this.lcdZoom=zoom;this.schedule(true);return;
       }
-      if(detail===14){this.select(index);return;}
+      if(detail===14){this.showFront();return;}
       if(index===this.step){this.openCard=!this.openCard;this.updateReadout();this.schedule(true);}
       else this.select(index);
     }
@@ -988,11 +976,11 @@
 
     disconnectedCallback() {
       this.abort?.abort(); this.abort=null;
-      document.documentElement.removeAttribute('data-router-reading');
       this.observed?.disconnect(); this.cardMeasure?.disconnect(); this.resize?.disconnect(); this.observer?.disconnect();
       if (this.frame) cancelAnimationFrame(this.frame);
-      this.renderer?.dispose(); this.renderer=null; this.failed=false;
-      this.lastScrollValue=undefined;this.overrideStep=null;this.visible=false;this.dragging=false;
+      this.renderer?.dispose();
+      this.renderer?.gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      this.renderer=null; this.failed=false; this.inView=false; this.visible=false; this.dragging=false;
     }
   }
   // Inline phone examples share a single offscreen render, independently of the tour camera.
@@ -1061,5 +1049,5 @@
     }
   }
   if (!customElements.get('fh-router-model')) customElements.define('fh-router-model',RouterModel);
-  if (!customElements.get('fh-router-tour')) customElements.define('fh-router-tour',RouterTour);
+  if (!customElements.get('fh-router-interactive')) customElements.define('fh-router-interactive',RouterTour);
 })();

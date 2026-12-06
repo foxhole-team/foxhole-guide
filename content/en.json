@@ -131,6 +131,12 @@
     "saveSettings": "Save"
   },
   "routerTour": {
+    "skip": "Skip rotation",
+    "loading": "Loading model…",
+    "inspect": "Inspect router",
+    "close": "Close inspector",
+    "front": "FoxHole router, front view",
+    "unavailable": "The 3D model could not be opened. Please try again.",
     "label": "Router tour",
     "previous": "Previous view",
     "next": "Next view",
