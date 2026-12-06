@@ -581,10 +581,11 @@
         this.texture=new Uint32Array(pixels.data.buffer);
       }
     }
-    draw(cam){
+    draw(cam,moving=false){
       const start=performance.now(),canvas=this.c.canvas,v=this.materialVertices,p=this.projected;
-      // Preserve silhouette and port detail throughout a turn. Pace slower CPU frames instead.
-      const fit=this.still ? 1 : Math.min(1,Math.sqrt(1600000/(canvas.width*canvas.height)));
+      // Rasterize fewer pixels during motion and restore fine port detail on the final frame.
+      const pixelBudget=moving ? 360000 : 1600000;
+      const fit=this.still ? 1 : Math.min(1,Math.sqrt(pixelBudget/(canvas.width*canvas.height)));
       const w=Math.max(1,Math.round(canvas.width*fit)),h=Math.max(1,Math.round(canvas.height*fit));
       if(!this.frame || this.frame.width!==w || this.frame.height!==h){
         this.scratch.width=w;this.scratch.height=h;this.frame=this.sctx.createImageData(w,h);
@@ -625,7 +626,7 @@
       if(littleEndian && cam.cy>.24)for(const tri of this.glassTriangles)paintGlass(this,tri,w,h);
       if(!this.still){
         const took=performance.now()-start;
-        this.frameInterval=.75*this.frameInterval+.25*clamp(took*1.15,1000/45,1000/18);
+        this.frameInterval=.75*this.frameInterval+.25*clamp(took*1.15,1000/60,1000/18);
       }
     }
     dispose(){}
@@ -877,13 +878,17 @@
         if (!drag.locked) {
           if (Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)) { drag = null; return; }
           if (Math.abs(dx)<8) return;
-          drag.locked = true;dragged=true;this.lcdZoom=false;
+          drag.locked = true;dragged=true;this.dragging=true;this.lcdZoom=false;
           this.stage.setPointerCapture(e.pointerId);
         }
         this.targetOffset = drag.offset+dx*2*Math.PI/Math.max(220,this.w);
         this.schedule();
       },opts);
-      const release = () => { drag = null; };
+      const release = event => {
+        if (!drag || (event && event.pointerId !== drag.id)) return;
+        drag = null;
+        if (this.dragging) { this.dragging=false; this.schedule(true); }
+      };
       this.stage.addEventListener('pointerup',release,opts);
       this.stage.addEventListener('lostpointercapture',release,opts);
       this.stage.addEventListener('pointercancel',release,opts);
@@ -898,24 +903,25 @@
     draw(time) {
       this.frame = 0;
       if (this.scrollPending) { this.scrollPending=false; this.updateScroll(); }
-      if (this.drawn && this.renderer.frameInterval && time-this.tickTime<this.renderer.frameInterval) { this.schedule(); return; }
+      if (this.drawn && !this.dragging && this.renderer.frameInterval && time-this.tickTime<this.renderer.frameInterval) { this.schedule(); return; }
       const snap = this.media.matches || this.renderer.discrete || !this.drawn;
       const delta = this.target-this.position, offsetDelta = this.targetOffset-this.offset;
       const factor = snap ? 1 : 1-Math.exp(-clamp(time-this.tickTime,1,64)/85);
       const last = this.position, lastOffset = this.offset;
       this.position = Math.abs(delta)<.001 ? this.target : this.position+delta*factor;
-      this.offset = Math.abs(offsetDelta)<.001 ? this.targetOffset : this.offset+offsetDelta*factor;
+      this.offset = this.dragging || Math.abs(offsetDelta)<.001 ? this.targetOffset : this.offset+offsetDelta*factor;
       this.tickTime = time;
       const i = this.overrideStep??Math.round(this.position);
       if (i !== this.step) { this.step=i; this.lcdZoom=false; this.openCard=true; this.updateReadout(); this.dirty=true; }
       const pos = this.renderer.discrete || this.media.matches ? i : this.position;
+      const moving=this.dragging || this.position!==this.target || this.offset!==this.targetOffset;
       if (this.dirty || (!this.renderer.discrete && (last !== this.position || lastOffset !== this.offset))) {
         const cam = camera(this.w,this.h,pos,tourPoses);
         const yaw = Math.atan2(cam.sy,cam.cy)+this.offset;
         cam.sy=Math.sin(yaw); cam.cy=Math.cos(yaw);
         if(this.lcdZoom && i===0 && this.position<.02){cam.cy=1;cam.sy=0;cam.ct=1;cam.st=0;cam.scale*=1.18;}
         else fitTourHandles(cam,this.scene);
-        this.renderer.draw(cam); this.placePins(cam);
+        this.renderer.draw(cam,moving); this.placePins(cam);
         this.drawn=true; this.dirty=false;
       }
       if (!snap && (this.position !== this.target || this.offset !== this.targetOffset)) this.schedule();
@@ -985,7 +991,7 @@
       this.observed?.disconnect(); this.cardMeasure?.disconnect(); this.resize?.disconnect(); this.observer?.disconnect();
       if (this.frame) cancelAnimationFrame(this.frame);
       this.renderer?.dispose(); this.renderer=null; this.failed=false;
-      this.lastScrollValue=undefined;this.overrideStep=null;this.visible=false;
+      this.lastScrollValue=undefined;this.overrideStep=null;this.visible=false;this.dragging=false;
     }
   }
   // Inline phone examples share a single offscreen render, independently of the tour camera.

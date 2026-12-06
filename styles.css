@@ -697,3 +697,5 @@ html[data-native-guide] .hero-media .phone-preview{
 .guide-section h3:has(> svg)::before {display: none}
 .guide-section a.ecosystem-link {display: inline-flex; align-items: center; gap: .5em}
 .ecosystem-link svg {width: 1.2em; height: 1.2em; flex: none; color: var(--accent)}
+
+.hero-fox { display: block; width: 180px; height: 180px; object-fit: contain; }
