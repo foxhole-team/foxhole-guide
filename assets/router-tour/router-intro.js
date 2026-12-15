@@ -55,10 +55,14 @@
       this.poster = node('div', 'fh-router-poster', this.screen);
       this.poster.setAttribute('role', 'img');
       const controls = node('div', 'fh-router-controls', card);
+      this.replay = button(controls, 'refresh');
+      this.replay.classList.add('fh-router-replay');
+      this.replay.hidden = true;
+      this.replay.addEventListener('click', () => this.playFilm(true), opts);
       this.skip = node('button', 'fh-router-control fh-router-skip', controls);
       this.skip.type = 'button';
       this.skip.hidden = true;
-      this.skip.addEventListener('click', () => this.stopFilm(), opts);
+      this.skip.addEventListener('click', () => { remember(); this.stopFilm(); }, opts);
       this.views = node('div', 'fh-router-views', controls);
       this.views.hidden = true;
       this.previous = button(this.views, 'chevron');
@@ -67,6 +71,8 @@
       this.status.setAttribute('role', 'status');
       this.toggle = button(controls, 'router');
       this.caption = node('span', '', this.toggle);
+      this.readout = node('div', 'fh-router-readout', card);
+      this.readout.setAttribute('aria-live', 'polite');
       this.toggle.setAttribute('aria-expanded', 'false');
       this.screen.id = this.id + '-stage';
       this.toggle.setAttribute('aria-controls', this.screen.id);
@@ -136,6 +142,9 @@
       const copy = window.FH_CONTENT?.[lang]?.routerTour || window.FH_CONTENT?.en?.routerTour;
       if (!copy) return;
       this.skip.textContent = copy.skip;
+      this.replay.title = copy.replay;
+      this.replay.setAttribute('aria-label', copy.replay);
+      this.updateReplay();
       this.poster.setAttribute('aria-label', copy.front);
       this.previous.setAttribute('aria-label', copy.previous);
       this.next.setAttribute('aria-label', copy.next);
@@ -144,22 +153,45 @@
         : this.inspecting && this.dataset.view !== 'inspect' ? copy.loading : '';
     }
 
+    updateReplay() {
+      this.replay.hidden = !this.attempted || this.inspecting || Boolean(this.film) ||
+        this.motion.matches || navigator.connection?.saveData || this.noVideo;
+    }
+
     reconcile() {
+      this.updateReplay();
+      this.toggleAttribute('data-interactive', Boolean(this.inspecting && this.inView));
       const startup = document.documentElement.dataset.startup;
-      const allowed = this.inView && !document.hidden && (!startup || startup === 'ready')
-        && !this.motion.matches && !navigator.connection?.saveData;
-      if (!allowed) {
+      if (this.motion.matches || navigator.connection?.saveData) {
         this.stopFilm();
         return;
       }
-      if (!this.film && !this.attempted && !this.inspecting && !seen()) this.playFilm();
+      if (!this.inView || document.hidden || (startup && startup !== 'ready')) {
+        this.film?.pause();
+      } else if (this.film?.paused) {
+        this.resumeFilm(this.film);
+      } else if (!this.film && !this.attempted && !this.inspecting && !seen()) this.playFilm();
     }
 
-    playFilm() {
+    resumeFilm(video) {
+      video.play().catch(() => {
+        // A visibility change may interrupt an outstanding play() request.
+        if (this.film === video && this.inView && !document.hidden && video.paused) this.stopFilm();
+      });
+    }
+
+    playFilm(replay = false) {
+      if (this.inspecting || this.film) return;
       this.attempted = true;
       const video = document.createElement('video');
-      if (!video.canPlayType('video/mp4; codecs="avc1.64001F"')) return;
+      if (!video.canPlayType('video/mp4; codecs="avc1.640020"')) {
+        this.noVideo = true;
+        this.updateReplay();
+        return;
+      }
+      const focusSkip = replay && document.activeElement === this.replay;
       this.film = video;
+      this.updateReplay();
       this.dataset.near = '';
       video.className = 'fh-router-film';
       video.muted = true;
@@ -168,25 +200,35 @@
       video.disablePictureInPicture = true;
       video.setAttribute('aria-hidden', 'true');
       const finish = () => { if (this.film === video) this.stopFilm(); };
-      for (const event of ['ended', 'error', 'pause']) video.addEventListener(event, finish, {once: true});
-      video.addEventListener('playing', () => {
+      video.addEventListener('error', finish, {once: true});
+      video.addEventListener('ended', () => {
+        if (this.film === video) remember();
+        finish();
+      }, {once: true});
+      const reveal = () => {
         if (this.film !== video || !this.inView || document.hidden) return;
-        if (seen()) { finish(); return; }
-        remember();
+        if (this.dataset.view === 'film') return;
+        if (!replay && seen()) { finish(); return; }
         this.dataset.view = 'film';
         this.skip.hidden = false;
-      }, {once: true});
+        if (focusSkip && document.activeElement === document.body) this.skip.focus({preventScroll:true});
+      };
+      video.addEventListener('playing', () => {
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(reveal);
+        else reveal();
+      });
       const embedded = document.getElementById('fh-router-turn-' + this.theme);
       video.src = embedded ? 'data:video/mp4;base64,' + embedded.textContent.trim()
         : new URL('turn-' + this.theme + '.mp4', base).href;
       this.screen.append(video);
-      video.play().catch(finish);
+      this.resumeFilm(video);
     }
 
     stopFilm() {
       const video = this.film;
       if (!video) return;
       this.film = null;
+      this.updateReplay();
       const restoreFocus = document.activeElement === this.skip;
       this.skip.hidden = true;
       if (restoreFocus) this.toggle.focus({preventScroll: true});
@@ -208,6 +250,7 @@
       const request = this.inspector = new AbortController();
       const opts = {signal: request.signal};
       this.inspecting = true;
+      this.reconcile();
       this.failed = false;
       this.toggle.setAttribute('aria-expanded', 'true');
       this.screen.setAttribute('aria-busy', 'true');
@@ -216,6 +259,7 @@
         await window.FHLoadRouterViewer();
         if (request.signal.aborted) return;
         const viewer = this.viewer = document.createElement('fh-router-interactive');
+        viewer.readout = this.readout;
         viewer.addEventListener('router-ready', () => {
           this.dataset.view = 'inspect';
           this.views.hidden = false;
@@ -237,6 +281,7 @@
       this.viewer?.remove();
       this.viewer = null;
       this.inspecting = false;
+      this.removeAttribute('data-interactive');
       this.failed = failed;
       this.dataset.view = 'poster';
       this.views.hidden = true;

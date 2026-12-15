@@ -269,6 +269,81 @@
     return items.map(section=>`<a class="toc-link" href="#${section.id}">${icon(SECTION_ICONS[section.id]||'book')}<span>${escapeHtml(section.nav)}</span></a>`).join('');
   }
 
+  function prepareMemoryPlanner(root) {
+    const unit = root.dataset.unit;
+    const mib = 1024 * 1024;
+    const board = root.querySelector('select');
+    const controls = Object.fromEntries(Array.from(root.querySelectorAll('[data-feature]'), el => [el.dataset.feature, el]));
+    const fmt = new Intl.NumberFormat(language, {maximumFractionDigits: 2});
+    const amount = bytes => fmt.format(bytes / mib);
+    // BASE is the 1.2.0 candidate. Clients use the signed Filogic catalog and share one runtime.
+    const files = {
+      hy2: [8524600, 2872655, 11394793],
+      vless: [9704320, 3015078, 12716936],
+      wg: [8459056, 2871565, 11328159],
+      server: [21495934, 371021, 21863619],
+    };
+    function update(event) {
+      if (event?.target === controls.ai && controls.ai.checked) controls.preset.checked = true;
+      if (!controls.preset.checked) controls.ai.checked = false;
+      const ram = board.value === 'ram';
+      const budget = {ram: 256*mib, flash: (ram ? 256 : 128)*mib};
+      root.querySelector('[data-total=flash]').previousElementSibling.lastChild.textContent =
+        root.dataset.files + (ram ? ' · RAM' : ' · Flash');
+      root.querySelector('.mem-breakdown thead th:last-child').textContent=(ram ? root.dataset.files : 'Flash')+' · '+unit;
+      const client = ['hy2','vless','wg'].some(id => controls[id].checked);
+      const rows = {base:[64*mib+(ram ? 6324315 : 0),ram ? 6324315 : 6324075], client:client ? [64*mib,0] : null};
+      for (const [id, [volatile,loader,persistent]] of Object.entries(files)) {
+        const server = id === 'server' ? 128*mib : 0;
+        if (controls[id].checked) rows[id] = [server + (ram ? volatile + loader : 0), ram ? loader : persistent];
+      }
+      if (controls.preset.checked) rows.preset = [null,null];
+      if (controls.ai.checked) {
+        rows.ai = [8*mib,null];
+        rows.reserve = [16*mib,0];
+      }
+      for (const row of root.querySelectorAll('[data-part]')) {
+        const values = rows[row.dataset.part];
+        row.hidden = !values;
+        if (!values) continue;
+        row.querySelectorAll('td').forEach((cell,i) => {
+          cell.textContent = values[i] == null ? '—' : amount(values[i]);
+        });
+      }
+      let over = false;
+      for (const [column,key] of ['ram','flash'].entries()) {
+        const sum = Object.values(rows).reduce((total,parts) => total + (parts?.[column] || 0), 0);
+        const limit = budget[key], plot = root.querySelector('[data-plot="'+key+'"]');
+        const ratio = sum / limit;
+        const label = root.querySelector('[data-total="'+key+'"]');
+        label.textContent = (controls.preset.checked ? '≥ ' : '') + amount(sum)+' / '+amount(limit)+' '+unit;
+        label.dataset.level = ratio > 1 ? 'over' : ratio > .8 ? 'near' : 'normal';
+        over ||= ratio > 1;
+        const scale = Math.max(sum,limit);
+        plot.replaceChildren();
+        for (const [part,values] of Object.entries(rows)) {
+          if (!values?.[column]) continue;
+          const bar=document.createElement('span');
+          bar.dataset.color=part;
+          bar.style.inlineSize=(values[column]*100/scale)+'%';
+          plot.append(bar);
+        }
+        if (ratio > 1) {
+          const edge=document.createElement('i');
+          edge.style.insetInlineStart=(limit*100/scale)+'%';
+          plot.append(edge);
+        }
+      }
+      const verdict=root.querySelector('[data-verdict]');
+      verdict.dataset.level=over ? 'over':'normal';
+      verdict.textContent=(over ? root.dataset.over : root.dataset.under) +
+          (controls.preset.checked ? ' · '+root.dataset.unknown : '');
+    }
+    root.addEventListener('change',update);
+    update();
+  }
+
+
   function enhanceContent() {
     const content=$('#guide-content');
     const installHeading=$('#install h3',content);
@@ -342,6 +417,7 @@
     $('#guide-content').innerHTML=sections.map(section=>`<section id="${section.id}" class="guide-section" tabindex="-1" aria-labelledby="heading-${section.id}"><h2 id="heading-${section.id}">${escapeHtml(section.title)}<a class="section-link" href="#${section.id}" aria-label="${t('sectionLink')}">#</a></h2>${section.intro?`<p class="section-intro">${escapeHtml(section.intro)}</p>`:''}${section.html}</section>`).join('');
     const nav=navMarkup(sections);$('#desktop-contents').innerHTML=nav;$('#mobile-contents').innerHTML=nav;
     enhanceContent();
+    document.querySelectorAll('.mem-planner').forEach(prepareMemoryPlanner);
     searchIndex=sections.map(section=>{
       const doc=document.createElement('div');doc.innerHTML=section.html;
       const text=(section.intro+' '+doc.textContent).replace(/\s+/g,' ').trim();

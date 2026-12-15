@@ -1,12 +1,6 @@
 // Offline viewer for the bundled FoxHole GLB. No loader, worker, or remote resources are required.
 (() => {
   'use strict';
-  const poses = [
-    { yaw: 0, tilt: .31, zoom: 1, extension: 1 },
-    { yaw: .66, tilt: .29, zoom: 1.03, extension: 1 },
-    { yaw: 2.75, tilt: .22, zoom: 1.04, extension: 1 },
-    { yaw: 3.41, tilt: .17, zoom: 1.07, extension: 1 }
-  ];
   // Stop order follows a full revolution. Socket and cable callouts share the sampled interface.
   // The small LCD and chassis are independent touch targets in the Android scene.
   const tourStops=[
@@ -303,14 +297,9 @@
     return atlas;
   }
 
-  function camera(width, height, position, path=poses) {
-    const segment = Math.min(Math.floor(position), path.length-2);
-    let t = position-segment;
-    if (path !== tourPoses) t = t*t*(3-2*t);
-    const lerp = prop => path[segment][prop]*(1-t)+path[segment+1][prop]*t;
-    const yaw = lerp('yaw'), tilt = lerp('tilt');
-    const scale = Math.min(width/8.4,height/5.65)*lerp('zoom');
-    return {cy:Math.cos(yaw),sy:Math.sin(yaw),ct:Math.cos(tilt),st:Math.sin(tilt), scale,width,height, extension:lerp('extension')};
+  function camera(width, height, {yaw,tilt,zoom,extension} = tourPoses[0]) {
+    const scale = Math.min(width/8.4,height/5.65)*zoom;
+    return {cy:Math.cos(yaw),sy:Math.sin(yaw),ct:Math.cos(tilt),st:Math.sin(tilt),scale,width,height,extension};
   }
   function project(cam, x, y, z) {
     const d = -cam.sy*x+cam.cy*z, h = y-1.48, depth = cam.st*h+cam.ct*d;
@@ -318,9 +307,9 @@
     return [cam.width*.5+(cam.cy*x+cam.sy*z)*unit, cam.height*.5-(cam.ct*h-cam.st*d)*unit,depth];
   }
 
-  function fitTourHandles(cam,scene){
+  function fitTourHandles(cam,scene,radius){
     // The cable endpoints extend below the rear sockets. Keep the full touch targets inside the stage.
-    const cx=cam.width/2,cy=cam.height/2,limitX=Math.max(1,cx-24),limitY=Math.max(1,cy-24);
+    const cx=cam.width/2,cy=cam.height/2,limitX=Math.max(1,cx-radius),limitY=Math.max(1,cy-radius);
     let fit=1;
     for(const point of scene.anchors){
       if(!point)continue;
@@ -408,11 +397,7 @@
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
     #else
-    #ifdef GL_FRAGMENT_PRECISION_HIGH
-    precision highp float;
-    #else
     precision mediump float;
-    #endif
     #endif
     uniform sampler2D uLcd;
     varying vec3 vColor; varying vec2 vUV; varying float vDisplay;
@@ -564,8 +549,7 @@
       this.glassContext=this.glassLayer.getContext('2d');
       this.inks=new Uint32Array(scene.vertices.length/30);
       this.still=still;
-      // Without a GPU, draw one still per explicitly selected view.
-      this.discrete=true;
+      this.software=true;
     }
     setTheme(look,vpnClock=false){
       const vertices=shadedGeometry(this.scene,look,this.sample);
@@ -585,7 +569,7 @@
     draw(cam,moving=false){
       const canvas=this.c.canvas,v=this.materialVertices,p=this.projected;
       // Rasterize fewer pixels during motion and restore fine port detail on the final frame.
-      const pixelBudget=moving ? 360000 : 1600000;
+      const pixelBudget=moving ? 90000 : 1600000;
       const fit=this.still ? 1 : Math.min(1,Math.sqrt(pixelBudget/(canvas.width*canvas.height)));
       const w=Math.max(1,Math.round(canvas.width*fit)),h=Math.max(1,Math.round(canvas.height*fit));
       if(!this.frame || this.frame.width!==w || this.frame.height!==h){
@@ -660,7 +644,7 @@
     const port=sample.ports.find(p=>p.id===part.port);if(!port)return [];
     const link=port.connected?speed(port.linkMbps):'—';
     if(part.port==='wan')return [['WAN','eth0'],[fields.protocol,'DHCP'],[fields.speed,link],['IPv4','1.1.1.1']];
-    return [];
+    return [[fields.speed,link]];
   }
   function element(tag, className, parent) {
     const child = document.createElement(tag);
@@ -674,8 +658,10 @@
       if (this.abort) return;
       this.abort = new AbortController();
       const opts = {signal:this.abort.signal};
-      this.position = this.target = this.step = this.offset = this.targetOffset = 0;
-      this.frame = 0; this.tickTime = 0; this.openCard = true; this.drawn = false;
+      this.step = 0;
+      this.pose = tourPoses[0];
+      this.transition = null;
+      this.frame = 0; this.openCard = true; this.drawn = false;
       this.replaceChildren();
       const sticky = this.sticky = element('div','fh-tour-sticky',this);
       const deck = element('div','fh-tour-deck',sticky);
@@ -690,8 +676,6 @@
       try { this.vpnClock = localStorage.getItem('fh-guide-router-clock') === 'vpn'; } catch { this.vpnClock=false; }
       this.clockButton.dataset.part='clock';
       this.clockButton.addEventListener('click',e=>this.activatePart(7,e),opts);
-      this.leader = element('span','fh-tour-leader',this.stage);
-      this.leader.setAttribute('aria-hidden','true');
       this.pins = [];
       tourStops.forEach(part=>{
         const i=part.detail;if(i===7)return;
@@ -700,9 +684,12 @@
         if(i===5||i===6){button.classList.add('fh-tour-rear-action');button.dataset.caption=part.key.toUpperCase();}
         button.addEventListener('click',event=>this.activatePart(i,event),opts);
       });
-      this.card = element('div','fh-tour-popover',this.stage);
+      // Keep descriptions outside the camera so narrow screens never hide the selected port.
+      this.card = element('div','fh-tour-details',this.readout || this);
       this.card.dir='ltr';
-      this.cardNote = element('p','fh-tour-card-note',this.card);
+      const description = element('div','fh-tour-description',this.card);
+      this.cardTitle = element('strong','fh-tour-title',description);
+      this.cardNote = element('p','fh-tour-card-note',description);
       this.cardRows = element('dl','fh-tour-readings',this.card);
       this.stage.tabIndex=0;
       this.stage.setAttribute('role','region');
@@ -715,16 +702,15 @@
       });
       this.observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-theme','data-palette','data-accent']});
       this.resize = new ResizeObserver(() => this.measure());
-      this.cardMeasure=new ResizeObserver(([entry])=>{
-        const box=entry.borderBoxSize?.[0];
-        if(box?.inlineSize && box.blockSize){this.cardSize={width:box.inlineSize,height:box.blockSize};this.schedule(true);}
-      });
-      this.cardMeasure.observe(this.card);
       this.resize.observe(this.stage);
       const updateVisibility = () => {
         this.visible = this.inView && !document.hidden;
         if (this.visible) this.measure();
-        else if (this.frame) { cancelAnimationFrame(this.frame); this.frame = 0; }
+        else if (this.frame) {
+          cancelAnimationFrame(this.frame);
+          this.frame = 0;
+          if (this.transition) this.transition.last = null;
+        }
       };
       this.observed = new IntersectionObserver(entries => {
         this.inView = entries[entries.length - 1].isIntersecting;
@@ -767,6 +753,8 @@
         const pin=this.pins[stop.detail];
         if(pin){pin.setAttribute('aria-label',labels[index]);pin.title=labels[index];pin.setAttribute('aria-expanded',String(index===this.step && this.openCard));}
       });
+      this.card.hidden=!this.openCard;
+      this.cardTitle.textContent=labels[this.step];
       this.cardNote.textContent=note;
       this.cardNote.hidden=!this.cardNote.textContent;
       this.card.dir=document.documentElement.dir||'ltr';this.cardRows.replaceChildren();
@@ -821,12 +809,13 @@
       this.initialise();
       const {width,height} = this.stage.getBoundingClientRect();
       if (!width || !height) return;
+      this.pinRadius=Math.max(26,...this.pins.filter(Boolean).map(pin=>pin.offsetWidth/2));
       this.w = width; this.h = height;
       this.schedule(true);
     }
     resizeBuffer() {
       const {w:width,h:height}=this;
-      const budget = this.renderer.discrete ? 320000 : 900000;
+      const budget = this.renderer.software ? 320000 : 900000;
       const ratio = Math.min(window.devicePixelRatio || 1,2,Math.sqrt(budget/(width*height)));
       const w = Math.round(width*ratio), h = Math.round(height*ratio);
       if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -834,18 +823,28 @@
       }
     }
     navigate(delta) {
-      this.select(clamp(this.step + delta, 0, finalStop));
+      const next = this.step + delta;
+      this.select((next + finalStop + 1) % (finalStop + 1));
     }
-    select(i) {
-      this.lcdZoom=false;
-      this.target = i; this.step = i; this.openCard = true;
-      this.targetOffset = 0; this.updateReadout(); this.schedule(true);
+    moveTo(pose, coasting = false) {
+      const from = this.pose;
+      // Keep the shortest arc after a free drag or a change of direction mid-turn.
+      const delta = pose.yaw - from.yaw;
+      const arc = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const to = {...pose, yaw: from.yaw + arc};
+      this.transition = {from, to, elapsed: 0, last: null, coasting,
+        duration: coasting ? 234 : clamp(260 + Math.abs(arc) * 145, 260, 720)};
+      this.schedule(true);
     }
-    showFront() {
-      this.position = finalStop;
-      this.offset = 0;
-      this.select(finalStop);
+    select(i, zoom = false) {
+      this.lcdZoom = zoom;
+      this.step = i;
+      this.openCard = true;
+      this.updateReadout();
+      const pose = tourPoses[i];
+      this.moveTo(zoom ? {...pose, tilt: 0, zoom: 1.18} : pose);
     }
+    showFront() { this.select(finalStop); }
     enableDrag(opts) {
       let drag,dragged=false;
       this.stage.addEventListener('click',e=>{
@@ -853,8 +852,8 @@
       },opts);
       this.stage.addEventListener('pointerdown',e => {
         dragged=false;
-        if (e.button !== 0 || e.target !== this.canvas || !this.renderer) return;
-        drag = {id:e.pointerId,x:e.clientX,y:e.clientY,offset:this.targetOffset,locked:false};
+        if (!e.isPrimary || e.button !== 0 || e.target !== this.canvas || !this.renderer) return;
+        drag = {id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,time:e.timeStamp,speed:0,locked:false};
       },opts);
       this.stage.addEventListener('pointermove',e => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -862,20 +861,29 @@
         if (!drag.locked) {
           if (Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)) { drag = null; return; }
           if (Math.abs(dx)<8) return;
-          drag.locked = true;dragged=true;this.dragging=true;this.lcdZoom=false;
+          drag.locked = true;dragged=true;this.dragging=true;
+          drag.start = this.pose;
+          this.transition = null;
           this.stage.setPointerCapture(e.pointerId);
         }
-        if (this.renderer.discrete) return;
-        this.targetOffset = drag.offset+dx*2*Math.PI/Math.max(220,this.w);
-        this.schedule();
+        const radians = 2*Math.PI/Math.max(320,this.w);
+        const dt = Math.max(1,e.timeStamp - drag.time);
+        const speed = clamp((e.clientX - drag.lastX)*radians/dt,-.009,.009);
+        drag.speed += (speed-drag.speed)*(1-Math.exp(-dt/32));
+        drag.time = e.timeStamp;
+        drag.lastX = e.clientX;
+        this.pose = {...drag.start,yaw:drag.start.yaw+dx*radians};
+        this.schedule(true);
       },opts);
       const release = event => {
         if (!drag || (event && event.pointerId !== drag.id)) return;
-        const dx = event ? event.clientX - drag.x : 0;
-        const stepSwipe = this.renderer?.discrete && drag.locked && event?.type === 'pointerup' && Math.abs(dx) >= 18;
+        const coast = event?.type === 'pointerup' && event.timeStamp - drag.time < 60 && !this.media.matches
+          ? drag.speed * 78 : 0;
         drag = null;
-        if (stepSwipe) this.navigate(Math.sign(dx));
-        if (this.dragging) { this.dragging=false; this.schedule(true); }
+        if (!this.dragging) return;
+        this.dragging = false;
+        if (Math.abs(coast) > .015) this.moveTo({...this.pose,yaw:this.pose.yaw+coast}, true);
+        else this.schedule(true);
       };
       this.stage.addEventListener('pointerup',release,opts);
       this.stage.addEventListener('lostpointercapture',release,opts);
@@ -890,30 +898,28 @@
     }
     draw(time) {
       this.frame = 0;
-      const snap = this.media.matches || this.renderer.discrete || !this.drawn;
-      const delta = this.target-this.position, offsetDelta = this.targetOffset-this.offset;
-      const duration = 135;
-      const factor = snap ? 1 : 1-Math.exp(-clamp(time-this.tickTime,1,64)/duration);
-      const last = this.position, lastOffset = this.offset;
-      this.position = Math.abs(delta)<.001 ? this.target : this.position+delta*factor;
-      this.offset = this.dragging || Math.abs(offsetDelta)<.001 ? this.targetOffset : this.offset+offsetDelta*factor;
-      this.tickTime = time;
-      const i = this.step;
-      const pos = snap ? this.target : this.position;
-      const moving=this.dragging || this.position!==this.target || this.offset!==this.targetOffset;
-      if (this.dirty || (!this.renderer.discrete && (last !== this.position || lastOffset !== this.offset))) {
-        const cam = camera(this.w,this.h,pos,tourPoses);
-        const yaw = Math.atan2(cam.sy,cam.cy)+this.offset;
-        cam.sy=Math.sin(yaw); cam.cy=Math.cos(yaw);
-        if(this.lcdZoom && i===0 && this.position<.02){cam.cy=1;cam.sy=0;cam.ct=1;cam.st=0;cam.scale*=1.18;}
-        else fitTourHandles(cam,this.scene);
+      const turn = this.transition;
+      if (turn) {
+        // Idle time must never be charged to a newly started turn.
+        turn.elapsed += Math.min(48,time-(turn.last ?? time));
+        turn.last = time;
+        const t = this.media.matches ? 1 : Math.min(1,turn.elapsed/turn.duration);
+        const fraction = turn.coasting ? 1-(1-t)**3 : t*t*(3-2*t);
+        const mix = key => turn.from[key]+(turn.to[key]-turn.from[key])*fraction;
+        this.pose = {yaw:mix('yaw'),tilt:mix('tilt'),zoom:mix('zoom'),extension:1};
+        if (t === 1) this.transition = null;
+      }
+      const moving = this.dragging || Boolean(this.transition);
+      if (this.dirty || turn) {
+        const cam = camera(this.w,this.h,this.pose);
+        fitTourHandles(cam,this.scene,this.pinRadius);
         this.resizeBuffer();
         this.renderer.draw(cam,moving); this.placePins(cam);
         const firstDraw = !this.drawn;
         this.drawn=true; this.dirty=false;
         if (firstDraw) this.dispatchEvent(new Event('router-ready'));
       }
-      if (!snap && (this.position !== this.target || this.offset !== this.targetOffset)) this.schedule();
+      if (this.transition) this.schedule();
     }
     activatePart(detail,event){
       if(event?.detail)detail=this.nearestPin(event,detail);
@@ -925,7 +931,7 @@
       }
       if(detail===0){
         const zoom=this.step!==index || !this.lcdZoom;
-        this.select(index);this.lcdZoom=zoom;this.schedule(true);return;
+        this.select(index,zoom);return;
       }
       if(detail===14){this.showFront();return;}
       if(index===this.step){this.openCard=!this.openCard;this.updateReadout();this.schedule(true);}
@@ -962,21 +968,12 @@
         pin.hidden=!point || (part.side==='front'&&!front) || (part.side==='rear'&&!rear);
         if(!pin.hidden)pin.style.transform=`translate3d(${point[0]}px,${point[1]}px,0) translate(-50%,-50%)`;
       }
-      const detail=tourStops[this.step].detail,marker=detail===7?this.clockButton:this.pins[detail];
-      const show=this.openCard && !marker.hidden;
-      this.card.hidden=this.leader.hidden=!show;if(!show)return;
-      const [x,y]=points[detail];
-      const w=this.cardSize?.width || 150, h=this.cardSize?.height || 72;
-      const left=clamp(x<this.w*.5?x+31:x-w-31,8,Math.max(8,this.w-w-8));
-      const top=clamp(y-h-22,8,Math.max(8,this.h-h-12));
-      this.card.style.transform=`translate3d(${left}px,${top}px,0)`;
-      const dx=clamp(x,left+6,left+w-6)-x,dy=top+h-4-y;
-      this.leader.style.transform=`translate3d(${x}px,${y}px,0) rotate(${Math.atan2(dy,dx)}rad) scaleX(${Math.hypot(dx,dy)})`;
     }
 
     disconnectedCallback() {
       this.abort?.abort(); this.abort=null;
-      this.observed?.disconnect(); this.cardMeasure?.disconnect(); this.resize?.disconnect(); this.observer?.disconnect();
+      this.card?.remove();
+      this.observed?.disconnect(); this.resize?.disconnect(); this.observer?.disconnect();
       if (this.frame) cancelAnimationFrame(this.frame);
       this.renderer?.dispose();
       this.renderer?.gl?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -1015,7 +1012,7 @@
     }
     miniRenderer.sample={...scene.snapshot,miniature:true,demoSearch:search};
     miniRenderer.setTheme(look,search);
-    const cam=camera(720,560,0);miniRenderer.draw(cam);
+    const cam=camera(720,560);miniRenderer.draw(cam);
     const image=document.createElement('canvas');image.width=720;image.height=560;
     const ctx=image.getContext('2d');
     ctx.drawImage(miniCanvas,0,0);

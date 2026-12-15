@@ -11,7 +11,7 @@
     'zh-CN':['打开演示面板','演示','演示 PIN','关闭','演示配置','取消','继续'],
     ar:['فتح لوحة العرض التجريبي','عرض تجريبي','رمز PIN التجريبي','إغلاق','إعدادات تجريبية','إلغاء','متابعة']
   }).map(([language,[open,name,pin,close,config,cancel,confirm]])=>[language,{open,name,pin,close,config,cancel,confirm}]));
-  function makeDemoBridge(D,defaults) {
+  function makeDemoBridge(D,defaults,validUpdateBase) {
     class PanelError extends Error {constructor(code){super(code);this.code=code;}}
     const clone=v=>JSON.parse(JSON.stringify(v));
     const fail=code=>{throw new PanelError(code);};
@@ -21,9 +21,10 @@
     const catalogId='b4afb89c1834c06107e2b728ebccb6c1dd91739376bcf5ecf317900d77bd080b';
     const clients=[['iPhone','smartphone'],['Android','smartphone'],['Mac','computer']];
     const devices=clients.map(([name,deviceType],i)=>({id:'guide-device-'+(i+1),name,deviceType,address:'192.0.2.'+(10+i),ip:'192.0.2.'+(10+i),mac:'02:00:00:00:00:'+String(10+i),route:'direct'}));
-    const example=D.exampleURI, v='1.1.0-r1', boot=Date.now(), publicIp='1.1.1.1';
-    let pin='123456', serial=1, session=null, pairings=[{id:'pair-'+id(),name:'FoxHole VPN',client:'vpn',clientVersion:'1.1.0',created:Math.floor(boot/1000)-900}];
+    const example=D.exampleURI, v='1.2.0-r1', boot=Date.now(), publicIp='1.1.1.1';
+    let pin='123456', serial=1, session=null, pairings=[{id:'pair-'+id(),name:'FoxHole VPN',client:'vpn',clientVersion:'1.5.0',created:Math.floor(boot/1000)-900}];
     let updateRevision=1,engineRevision=1;
+    let mirrors={schema:1,routerId,revision:0,packageBase:'',dbBase:''};
     let engines=['hysteria2'],plans=new Map(),engineJob=null,updateJob=null,auto=true,lastCheck=boot,serviceVersion='2.12.2-r6';
     const initial={schema:1,revision:1,settings:{...defaults,language:D.lang,theme:D.panelTheme==='light'?'light':'dark',darkStyle:D.panelTheme==='foxhole',plainHeadings:D.monoHeadings,vpnServerEnabled:true,localRules:true},
       servers:[{id:'guide-server-1',name:D.testVPN,protocol:'hysteria2',country:'US',endpoint:'vpn.example.invalid:443',config:example,metrics:{received:2.4e9,sent:3.4e8,latency:18}}],
@@ -56,12 +57,15 @@
         beforeSequence:0,hasMore:false,entries:[],snapshot:{schema:1,collectedAtUnixMs:Date.now(),memAvailableKiB:162000,uptimeSeconds:274354,runtime:{phase:state.runtime.phase,error:null},
           package:none,kernel:none,core:{...none,eventsAvailable:true,phase:state.runtime.connected?'running':'stopped'},recent:events}};
     }
-    function updateStatus(){return {schema:1,supported:true,routerId,revision:updateRevision,currentVersion:v,availableVersion:v,availability:'CURRENT',
+    function updateStatus(){return {schema:1,supported:true,routerId,revision:updateRevision,currentVersion:v,
+      availableVersion:lastCheck?v:null,availability:lastCheck?'CURRENT':'NOT_CHECKED',
+      updateSources:1,packageSourceCustom:mirrors.packageBase!=='',vpnRequired:state.runtime.connected,dbStatus:'not_checked',
       busy:false,failureReason:null,lastCheckedAtUnixMs:lastCheck,installedModules:engines.filter(k=>['hysteria2','vless','wireguard'].includes(k)).map(k=>({id:k,storage:'FLASH',version:'1.0.5'})),
-      activeOwnJob:null,activeAutomaticJob:null,lastOwnJob:updateJob,autoUpdate:{enabled:auto,intervalSeconds:86400,lastAttemptAtUnixMs:lastCheck,nextCheckAtUnixMs:auto?lastCheck+86400000:null,suspendedReason:null}};}
+      activeOwnJob:null,activeAutomaticJob:null,lastOwnJob:updateJob,autoUpdate:{enabled:auto,intervalSeconds:86400,lastAttemptAtUnixMs:lastCheck,nextCheckAtUnixMs:auto&&lastCheck?lastCheck+86400000:null,suspendedReason:null}};}
     function engineStatus(){return {schema:1,busy:false,managementSupported:true,routerId,catalogSha256:catalogId,revision:engineRevision,
       activeOwnJob:null,lastOwnJob:engineJob,entries:['hysteria2','vless','wireguard'].map(k=>({id:k,installed:engines.includes(k),availability:'AVAILABLE',storage:'FLASH',version:'1.0.5',
       binarySha256:engines.includes(k)?catalogId:null,active:state.runtime.connected&&k==='hysteria2',updateAvailable:false}))};}
+    let aiRevision=0, retention='session', days=0;
     async function request(action,p={}) {
       if(action==='unlock'){if(p.pin!==pin)fail('invalid_pin');session='demo-'+id();return clone({token:session,state,pinChangeRequired:false,licenseRequired:false});}
       if(action==='package.status')return {schema:1,product:'foxhole',installed:true,storage:'FLASH',version:v,backupSupported:false,homeServerEnabled:state.settings.vpnServerEnabled,
@@ -71,6 +75,24 @@
       if(action==='lock'){session=null;return {};}
       if(p.revision!=null && !['settings.pairingsVisibility'].includes(action) && p.revision!==state.revision)fail('revision_conflict');
       if(action==='state')return clone(state);
+      if(action==='antidpi.apply'){
+        const doc=p.document;
+        if(!doc || doc.action!=='setCacheRetention' || doc.schemaVersion!==1 || !doc.confirmed ||
+           doc.routerId!==routerId || doc.expectedRevision!==aiRevision) fail('revision_conflict');
+        const target=doc.retention==='custom'?doc.days:({session:0,week:7,month:30})[doc.retention];
+        if(!Number.isInteger(target)||target!==doc.days||target>30||target<(doc.retention==='session'?0:1)) fail('invalid_settings');
+        retention=doc.retention;days=target;aiRevision++;
+        return request('antidpi.status',{token:p.token});
+      }
+      if(action==='antidpi.status')return {
+        schemaVersion:1,available:false,activeCatalogSha256:null,stagedCatalogSha256:null,engineCapabilitySha256:null,
+        ml:{available:false,reason:'module_missing',applyPolicy:'ask',policyWritable:false,pendingRecommendation:null,
+          settings:{schemaVersion:1,requested:false,enabled:false,retention,days,cacheBytes:0}},
+        state:{schemaVersion:1,scope:'router',routerId,revision:aiRevision,selectionMode:'manual',desiredEnabled:false,
+          surfaceRevealed:false,runtimeState:'incompatible',reasonCode:'moduleUnavailable',dataStatus:'rejected',activePresetId:null}
+      };
+      if(action==='antidpi.catalog')return {schemaVersion:1,routerId,available:false,reasonCode:'catalogUnavailable',
+        sequence:null,catalogSha256:null,templates:[]};
       if(action==='telemetry'){const now=Date.now();return {available:true,runtime:clone(state.runtime),sample:sample(now),history:Array.from({length:145},(_,i)=>sample(now-(144-i)*600000))};}
       if(action==='client.status')return {schema:1,revision:state.revision,clients:state.clients.map((c,i)=>({id:c.id,online:i===0&&state.settings.vpnServerEnabled,traffic:{received:c.metrics.received||0,sent:c.metrics.sent||0}}))};
       if(action==='settings'){for(const key of ['settings','countries','sites','devices'])if(p[key])state[key]=clone(p[key]);return clone(touch());}
@@ -104,6 +126,16 @@
       if(action==='vpnServer.plan')return {schema:1,revision:state.revision,available:true,action:'reuse',planSha256:catalogId,removalAvailable:true,downloadBytes:0,component:{protocol:'hysteria2',kind:'verified-managed-server',version:serviceVersion}};
       if(action==='vpnServer.set'){state.settings.vpnServerEnabled=!!p.enabled;return clone(touch());}
       if(action==='diagnostics.journal')return logs();
+      if(action==='updates.sources')return clone(mirrors);
+      if(action==='updates.setSources'){
+        if(p.routerId!==routerId||p.expectedRevision!==mirrors.revision||p.confirmed!==true)fail('update_stale_session');
+        if(!validUpdateBase(p.packageBase)||!validUpdateBase(p.dbBase))fail('update_invalid_request');
+        if(mirrors.packageBase!==p.packageBase||mirrors.dbBase!==p.dbBase){
+          mirrors={schema:1,routerId,revision:mirrors.revision+1,packageBase:p.packageBase,dbBase:p.dbBase};
+          lastCheck=null; updateJob=null; updateRevision++;
+        }
+        return clone(mirrors);
+      }
       if(action==='updates.status')return updateStatus();
       if(action==='updates.settings'){updateRevision++;auto=!!(p.enabled??p.autoUpdateEnabled);return updateStatus();}
       if(action==='updates.check'){
@@ -190,19 +222,20 @@
     const pack=window.FH_PANEL_PACK;
     const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
     const csp="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
-    const extras='.guide-demo-pin,.guide-demo-prompt button{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}.guide-demo-pin{font-size:12px;margin:4px auto 12px;display:block}.guide-demo-prompt{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:min(88vw,460px)}.guide-demo-prompt h2{font-size:18px}.guide-demo-prompt>div{display:flex;gap:8px;justify-content:flex-end}.guide-demo-prompt textarea{width:100%;min-width:220px;min-height:70px;margin-bottom:12px}.guide-demo-prompt::backdrop{background:#0008}';
+    const extras='.guide-demo-pin,.guide-demo-prompt button{background:var(--surface);color:var(--fg);border:1px solid var(--control-edge);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}.guide-demo-pin{font-size:12px;margin:4px auto 12px;display:block}.guide-demo-prompt{background:var(--surface);color:var(--fg);border:1px solid var(--control-edge);border-radius:12px;padding:20px;max-width:min(88vw,460px)}.guide-demo-prompt h2{font-size:18px}.guide-demo-prompt>div{display:flex;gap:8px;justify-content:flex-end}.guide-demo-prompt textarea{width:100%;min-width:220px;min-height:70px;margin-bottom:12px}.guide-demo-prompt::backdrop{background:#0008}';
+    const moduleCss = '[data-i18n="antidpi.extras"],[data-i18n="antidpi.module"],dialog:has([data-modal-view="antidpi"]) [data-modal-title]{text-transform:none}';
     const nativeCss = config.controls==='outline' ? `
-      :root :is(.icon-button,.modal-header-tool,.section-add-button,.section-collapse-button,.outline-button,.tab-button,
+      :root :is(.icon-button,.section-add-button,.section-collapse-button,.outline-button,.tab-button,
         .choice-card,.server-control-card,.setting-row,.setting-picker-trigger,.route-picker-trigger,.country-picker-trigger,.device-picker-trigger,
         .compact-select,.text-input,.config-input,.guide-demo-pin,.guide-demo-prompt button,
         .server-row,.client-row,.entity-row,.management-row,.rule-row,.chart-card,.pin-card) {
-        background:transparent;box-shadow:none;border-color:var(--line);outline:1px solid var(--line);outline-offset:-1px;
+        background:transparent;box-shadow:none;border-color:var(--control-edge);
       }
       :root :is(.is-accent,.is-active,.tab-button[aria-selected=true],[role=option][aria-selected=true],.icon-button[aria-expanded=true]) {
-        background:transparent;color:var(--accent);border-color:var(--accent);outline-color:var(--accent);
+        background:transparent;color:var(--accent);border-color:var(--accent);
       }
       :root :is(.guide-demo-prompt,.modal,.setting-picker-menu,.route-picker-menu,.device-picker-menu,.country-picker-menu) {
-        background:var(--surface);box-shadow:none;border-color:var(--line);
+        background:var(--surface);box-shadow:none;border-color:var(--control-edge);
       }
       :root :is(.setting-picker-menu,.route-picker-menu,.country-picker-menu,.device-picker-menu) button {
         background:transparent;box-shadow:none;border-color:var(--line);
@@ -211,7 +244,7 @@
     ` : '';
     const input={...config,copy:words,flags:pack.flags,locales:pack.locales,qr:pack.qr};
     const script='('+frameBoot.toString()+')('+json(input)+',('+makeDemoBridge.toString()+'),('+window.FH_PANEL_RUN.toString()+'));';
-    return '<!doctype html><html lang="'+escape(config.locale)+'" dir="'+(config.lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+escape(csp)+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape((words[config.locale]||words.en).name)+'</title><style>'+pack.style+extras+nativeCss+'.country-flag,[data-language-flag],.setting-picker-trigger [data-language-flag]{width:1em;height:.7em;object-fit:contain}'+'</style></head><body>'+pack.body+'<script nonce="'+nonce+'">'+script.replace(/<\/script/gi,'<\\/script')+'</script></body></html>';
+    return '<!doctype html><html lang="'+escape(config.locale)+'" dir="'+(config.lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+escape(csp)+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape((words[config.locale]||words.en).name)+'</title><style>'+pack.style+extras+moduleCss+nativeCss+'.country-flag,[data-language-flag],.setting-picker-trigger [data-language-flag]{width:1em;height:.7em;object-fit:contain}'+'</style></head><body>'+pack.body+'<script nonce="'+nonce+'">'+script.replace(/<\/script/gi,'<\\/script')+'</script></body></html>';
   }
   let packRequest;
   function loadPanelPack(){

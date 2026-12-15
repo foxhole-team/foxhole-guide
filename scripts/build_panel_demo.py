@@ -35,11 +35,15 @@ shell=re.sub(r'<p\b[^>]*\bdata-backup-status\b[^>]*>.*?</p>','',shell,flags=re.S
 shell=re.sub(r'href="(https?://[^"]+)"',r'href="#demo-source" data-demo-reference="source"',shell)
 flags={p.stem:data_uri(p) for p in sorted((root/'assets/flags').glob('*.svg'))}
 loc={p.stem:json.loads(p.read_bytes()) for p in sorted((root/'locales').glob('*.json'))}
+for lang,dictionary in loc.items():
+ title=dictionary.get('antidpi.title','')
+ if 'Zapret2' not in title or title not in dictionary.get('antidpi.extras',''):
+  raise ValueError(f'Check the Zapret2 module title in {lang}')
 # Keep the Guide's approved Russian punctuation when refreshing the upstream panel dictionary.
 for key in ('help.rules_direct','help.rules_order','help.vpn_measurement','help.access_client_port'):
  loc['ru'][key] = loc['ru'][key].replace(' — ', ' - ')
 asset={'body':shell,'style':css,'locales':loc,'flags':flags,'qr':args.qr_svg.read_text().strip()}
-modules=['frontend-model','charts','ui-controller','palette-picker','help-content','pairing-panel','logs-panel','engine-panel','update-panel','app']
+modules=['frontend-model','charts','ui-controller','palette-picker','help-content','pairing-panel','logs-panel','engine-panel','update-panel','antidpi-panel','app']
 js=['// FoxHole OpenWrt panel UI, GPL-3.0-or-later. Standalone local demo, without an RPC transport.','window.FH_PANEL_PACK='+json.dumps(asset,ensure_ascii=False,separators=(',',':'))+';','window.FH_PANEL_RUN=function(DEMO, makeBridge) {','"use strict";','const modules=Object.create(null);']
 for module in modules:
  src=(root/(module+'.js')).read_text()
@@ -49,7 +53,7 @@ for module in modules:
   src=re.sub(r"^import \{ BackupPanel \} from [^;]+;\s*$",'',src,flags=re.M)
   a=src.index('const backupPanel = new BackupPanel(');b=src.index('\n});',a)+len('\n});')
   src=src[:a]+src[b:]
-  a=src.index("    const entry = $('[data-backup-entry]');");b=src.index("  if (view.name === 'engines')",a)
+  a=src.index("    const entry = $('[data-backup-entry]');");b=src.index("  if (view.name === 'antidpi')",a)
   src=src[:a]+"  }\n"+src[b:]
   src=src.replace("  backupPanel.close();\n",'')
   src=src.replace("      if (!backupPanel.supported) { toast(t('error.backup_unavailable'), 'error'); break; }\n",'')
@@ -87,7 +91,7 @@ window.addEventListener('keydown',e=>{
  exports=re.findall(r'export (?:async )?(?:function|const|class|let)\s+(\w+)',src)
  src=re.sub(r'\bexport (?=(?:async )?(?:function|const|class|let)\b)','',src)
  if module=='app':
-  js+=['modules.bridge=makeBridge(DEMO,modules["frontend-model"].defaultSettings);']
+  js+=['modules.bridge=makeBridge(DEMO,modules["frontend-model"].defaultSettings,modules["update-panel"].validUpdateBase);']
  js+=['modules['+json.dumps(module)+']=(()=>{',src,'return {'+','.join(exports)+'};})();']
 js+=['};']
 runtime='\n'.join(js[2:])

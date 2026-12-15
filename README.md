@@ -15,6 +15,14 @@
   <img src="https://img.shields.io/badge/themes-3-f68b3d?style=flat-square" alt="3 themes">
 </p>
 
+## What's new
+
+- Refreshed the fox artwork, loading screens and Android previews.
+- Made the interactive router view smoother on phones and desktops and added reduced motion support.
+- Added a router memory calculator with color-coded estimates for each feature, both Cudy boards and AI.
+- Added cache controls, preset selection, traffic charts and an update mirror demo.
+- Try four Guard settings packs offline in the Extras demo. Preview, edit and remove a pack without touching your files.
+
 ## FoxHole ecosystem
 
 <p align="center">
@@ -27,12 +35,16 @@
 
 ## 🖥️ Minimum hardware requirements
 
-Two ARM64 / MediaTek Filogic installation profiles for release 1.1.0. The figures show the device’s total memory and storage capacity.
+The Android installer matches the exact ARM64 MediaTek Filogic model and firmware before selecting the package.
 
-| Installation profile | RAM | Flash storage | OpenWrt version |
-|:---|---:|---:|:---|
-| 💾 Installation in FLASH | 256 MiB | 128 MiB NAND | **25.12.5+** |
-| 🧠 Installation in RAM | 256 MiB | 16 MiB NOR | **25.12.5+** |
+| Router | RAM | Flash | OpenWrt | Installation | AI · Available RAM |
+| --- | ---: | --- | --- | --- | ---: |
+| [Cudy WR3000 v1](https://www.cudy.com/products/wr3000-1-0) | 256 MiB | 16 MiB NOR | 25.12.5 | RAM | ≥ 24 MiB |
+| [Cudy WR3000S v1](https://www.cudy.com/products/wr3000s-1-0) | 256 MiB | 128 MiB NAND | 25.12.6 | FLASH | ≥ 24 MiB |
+
+RAM and flash show total capacity. The optional AI beta checks available RAM at runtime. The threshold includes an 8 MiB worker budget and a 16 MiB reserve. AI remains unavailable without a verified module, engine and catalog.
+
+The installer calculates required space for the selected packages and backup. The figures below refer to the 1.1.0 release.
 
 ## 📦 FoxHole OpenWrt component sizes
 
@@ -65,6 +77,20 @@ Two ARM64 / MediaTek Filogic installation profiles for release 1.1.0. The figure
 **230 MB** of available RAM after installing the client.
 
 **35 MB of free flash space** to add the server. Its files are loaded into RAM.
+
+## 🔏 Release signatures
+
+<!-- foxhole-release-verification-v2 -->
+For new-format releases, verify the signed key list and the three signatures on the same `SHA256SUMS` file from a trusted checkout of [FoxHole Core](https://github.com/foxhole-team/foxhole-core). P-521 uses a password-protected software key. The existing Ed25519 key on the YubiKey authorizes the release separately. The post-quantum signature uses ML-DSA-65.
+
+`SHA256SUMS.asc` · `SHA256SUMS.p521.asc` · `SHA256SUMS.mldsa65`
+
+```sh
+python3 scripts/verify_release_v2.py keys
+python3 scripts/verify_release_v2.py release /path/to/release
+```
+
+Keep using the existing package and feed keys. Older releases retain their original verification procedure.
 
 ## Repository
 

@@ -1,5 +1,8 @@
 /* Export-only screens use the Guide phone's 360 × 780 logical coordinate system. */
-fh-app-screen[data-readme] .fs-phone {--rm-edge:#4a3c29;--rm-dim:#b49a76;--rm-face:#15120d;--rm-mark:#ef8a24;--rm-fg:#f0e6d6}
+fh-app-screen[data-readme] .fs-phone {--rm-edge:var(--control-edge,#806548);--rm-dim:#b49a76;--rm-face:#15120d;--rm-mark:#ef8a24;--rm-fg:#f0e6d6}
+:root:is([data-theme="light"],[data-theme="night"],[data-palette]) fh-app-screen[data-readme$="-settings"] .fs-phone {
+  --rm-face:var(--fs-panel); --rm-mark:var(--fs-mark); --rm-dim:var(--muted); --rm-fg:var(--fs-ink);
+}
 .rm-guard-body {position:absolute;inset:0 12px 60px;color:var(--rm-fg)}
 .rm-heading,.rm-section-title,.rm-row,.rm-action,.rm-picker,.rm-route-node,.rm-toolset {display:flex;align-items:center}
 .rm-heading {min-height:44px;gap:6px;color:var(--rm-mark);font:600 19px/1.15 Tiny5,JetBrains,NotoArabic,NotoJP,NotoSC,monospace;text-transform:uppercase}
@@ -14,7 +17,13 @@ fh-app-screen[data-readme] .fs-phone {--rm-edge:#4a3c29;--rm-dim:#b49a76;--rm-fa
 .rm-panel {padding:2px 11px 5px;margin:0 0 8px;border:1px solid var(--rm-edge);border-radius:2px;background:var(--rm-face);font-size:12px}
 .rm-panel .rm-row+.rm-row,.rm-vpn-sheet>.rm-row+.rm-row,.rm-vpn-group>.rm-row+.rm-row {border-top:1px solid color-mix(in srgb,var(--rm-edge) 65%,transparent)}
 .rm-settings {padding:0 11px;font-size:14px;font-weight:650;text-transform:uppercase}
-.rm-settings .rm-row {min-height:42px}
+.rm-settings .rm-row {min-height:38px}
+.rm-settings .rm-extras { border-top:1px solid var(--rm-edge); font-size:12px; }
+.rm-settings .rm-extras .rm-row { min-height:36px; }
+.rm-ai .rm-switch-off { border-color:var(--rm-dim); flex:none; }
+.rm-ai .rm-switch-off i { inset-inline-start:3px; inset-inline-end:auto; background:var(--rm-dim); }
+.rm-ai .rm-label,.rm-zapret .rm-label { text-transform:none; unicode-bidi:isolate; }
+.rm-row>b { max-width:44%; }
 .rm-action {justify-content:center;gap:5px;padding:9px 8px;border-radius:2px;background:#2b241c;box-shadow:0 1px 2px #0005;font-size:12px;font-weight:650}
 .rm-guard-body .rm-action {text-transform:uppercase}
 .rm-picker {flex:none;gap:4px;max-width:58%;color:var(--rm-dim);text-align:end;font-size:11px}
@@ -64,3 +73,14 @@ fh-app-screen[data-readme] .fs-phone {--rm-edge:#4a3c29;--rm-dim:#b49a76;--rm-fa
 .rm-routing-toggle i{display:grid;place-items:center;height:20px;width:20px;border-radius:50%;background:color-mix(in srgb,var(--rm-toolbar-face),var(--rm-fg) 18%);color:var(--rm-fg)}
 .rm-routing-toggle .fs-icon{height:14px;width:14px}
 [data-readme=vpn-scenarios] .rm-action{min-height:48px}
+
+/* Keep the Guard settings list above the dock at 360 × 780. */
+.rm-guard-body .rm-settings { margin-bottom:5px; }
+.rm-guard-body .rm-settings .rm-row { min-height:35px; }
+.rm-guard-body .rm-settings .rm-extras .rm-row { min-height:33px; }
+.rm-catalog-open {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  min-height:36px; margin:5px 0 8px; padding:5px 6px; border:1px dashed currentColor;
+  border-radius:4px; color:var(--rm-mark); line-height:1.2; text-align:center;
+}
+.rm-catalog-open .fs-icon { width:16px; height:16px; flex:none; }
