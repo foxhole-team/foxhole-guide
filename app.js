@@ -272,27 +272,75 @@
   function prepareMemoryPlanner(root) {
     const unit = root.dataset.unit;
     const mib = 1024 * 1024;
-    const board = root.querySelector('select');
+    const strings = window.FH_CONTENT[language].routerCheck;
+    root.id='router-memory';
+    root.tabIndex=-1;
+    const initial=new Map([...root.querySelectorAll('input, select')].map(control=>
+      [control,control.type==='checkbox'?control.checked:control.value]));
+    const annotation=document.createElement('p');
+    annotation.className='rc-disclaimer';
+    annotation.hidden=true;
+    root.querySelector('h3').after(annotation);
+    const capacity = key => {
+      const picker = root.querySelector('[data-capacity="'+key+'"]');
+      const input = root.querySelector('[data-custom="'+key+'"]');
+      const editable = picker.value === 'custom';
+      input.parentElement.hidden = !editable;
+      input.disabled = !editable;
+      const text = editable ? input.value : picker.value;
+      const valid = /^[0-9]{1,5}$/.test(text) && Number(text) >= 1 && Number(text) <= 65536;
+      input.setAttribute('aria-invalid', String(!valid));
+      return valid ? Number(text) * mib : null;
+    };
     const controls = Object.fromEntries(Array.from(root.querySelectorAll('[data-feature]'), el => [el.dataset.feature, el]));
     const fmt = new Intl.NumberFormat(language, {maximumFractionDigits: 2});
     const amount = bytes => fmt.format(bytes / mib);
     // BASE is the 1.2.0 candidate. Clients use the signed Filogic catalog and share one runtime.
-    const files = {
+    const filogic = {
       hy2: [8524600, 2872655, 11394793],
       vless: [9704320, 3015078, 12716936],
       wg: [8459056, 2871565, 11328159],
       server: [21495934, 371021, 21863619],
     };
+    const x86 = {
+      hy2: [10597792,2872861,13468191],
+      vless: [12031456,3015284,15044278],
+      wg: [10544544,2871771,13413853],
+      server: [23318654,371019,23686337],
+    };
+    let files=filogic;
+    function selectBoard(board) {
+      files=board?.target==='x86/64'?x86:filogic;
+      annotation.hidden=!board;
+      if(!board) {
+        for(const [control,value] of initial) {
+          if(control.type==='checkbox') control.checked=value;
+          else control.value=value;
+        }
+      } else {
+        annotation.textContent=board.label+' · '+strings.estimate;
+        for(const key of ['ram','flash']) {
+          const picker=root.querySelector('[data-capacity="'+key+'"]');
+          const size=board[key]===null?'':String(board[key]);
+          picker.value=Array.from(picker.options).some(o=>o.value===size)?size:'custom';
+          root.querySelector('[data-custom="'+key+'"]').value=size;
+        }
+        root.querySelector('[data-in-ram]').checked=board.mode==='ram';
+      }
+      update();
+    }
     function update(event) {
+      if(event?.target.matches('[data-custom],[data-capacity],[data-in-ram]')&&!annotation.hidden)
+        annotation.textContent=strings.changed+' · '+strings.estimate;
       if (event?.target === controls.ai && controls.ai.checked) controls.preset.checked = true;
       if (!controls.preset.checked) controls.ai.checked = false;
-      const ram = board.value === 'ram';
-      const budget = {ram: 256*mib, flash: (ram ? 256 : 128)*mib};
+      const ram = root.querySelector('[data-in-ram]').checked;
+      const budget = {ram: capacity('ram'), flash: capacity('flash')};
       root.querySelector('[data-total=flash]').previousElementSibling.lastChild.textContent =
         root.dataset.files + (ram ? ' · RAM' : ' · Flash');
       root.querySelector('.mem-breakdown thead th:last-child').textContent=(ram ? root.dataset.files : 'Flash')+' · '+unit;
       const client = ['hy2','vless','wg'].some(id => controls[id].checked);
-      const rows = {base:[64*mib+(ram ? 6324315 : 0),ram ? 6324315 : 6324075], client:client ? [64*mib,0] : null};
+      const rows = {base:[64*mib+(ram ? 6380571 : 0),ram ? 6380571 : 6380331], client:client ? [64*mib,0] : null};
       for (const [id, [volatile,loader,persistent]] of Object.entries(files)) {
         const server = id === 'server' ? 128*mib : 0;
         if (controls[id].checked) rows[id] = [server + (ram ? volatile + loader : 0), ram ? loader : persistent];
@@ -310,15 +358,22 @@
           cell.textContent = values[i] == null ? '—' : amount(values[i]);
         });
       }
-      let over = false;
+      const over = [];
       for (const [column,key] of ['ram','flash'].entries()) {
         const sum = Object.values(rows).reduce((total,parts) => total + (parts?.[column] || 0), 0);
         const limit = budget[key], plot = root.querySelector('[data-plot="'+key+'"]');
+        if (!limit) {
+          plot.replaceChildren();
+          const invalidLabel = root.querySelector('[data-total="'+key+'"]');
+          invalidLabel.textContent = '—';
+          invalidLabel.dataset.level = 'over';
+          continue;
+        }
         const ratio = sum / limit;
         const label = root.querySelector('[data-total="'+key+'"]');
         label.textContent = (controls.preset.checked ? '≥ ' : '') + amount(sum)+' / '+amount(limit)+' '+unit;
         label.dataset.level = ratio > 1 ? 'over' : ratio > .8 ? 'near' : 'normal';
-        over ||= ratio > 1;
+        if (ratio > 1) over.push(key === 'ram' ? 'RAM' : 'Flash');
         const scale = Math.max(sum,limit);
         plot.replaceChildren();
         for (const [part,values] of Object.entries(rows)) {
@@ -335,11 +390,15 @@
         }
       }
       const verdict=root.querySelector('[data-verdict]');
-      verdict.dataset.level=over ? 'over':'normal';
-      verdict.textContent=(over ? root.dataset.over : root.dataset.under) +
-          (controls.preset.checked ? ' · '+root.dataset.unknown : '');
+      const invalid = !budget.ram || !budget.flash;
+      verdict.dataset.level=invalid || over.length ? 'over':'normal';
+      verdict.textContent=invalid ? root.dataset.invalid :
+        (over.length ? root.dataset.over+' · '+over.join(' + ') : root.dataset.under) +
+        (controls.preset.checked ? ' · '+root.dataset.unknown : '');
     }
-    root.addEventListener('change',update);
+    root.addEventListener('change', update);
+    root.addEventListener('input', e => { if (e.target.matches('[data-custom]')) update(e); });
+    window.FHRouterCheck.mount(document.getElementById('router-check'),strings,language,unit,selectBoard);
     update();
   }
 
@@ -490,7 +549,7 @@
       target.classList.add('is-visible');
       target.scrollIntoView({behavior:smooth&&!reducedMotion.matches?'smooth':'auto',block:'start'});
       if(target.hasAttribute('tabindex'))target.focus({preventScroll:true});
-      setActive(id);
+      setActive(id==='router-check'||id==='router-memory'?'install':id);
     };
     // Native dialogs keep the page inert until close, so focus follows their exit.
     if($('dialog[open]'))closeDialogs().then(closed=>{if(closed)navigate();});

@@ -37,8 +37,10 @@ flags={p.stem:data_uri(p) for p in sorted((root/'assets/flags').glob('*.svg'))}
 loc={p.stem:json.loads(p.read_bytes()) for p in sorted((root/'locales').glob('*.json'))}
 for lang,dictionary in loc.items():
  title=dictionary.get('antidpi.title','')
- if 'Zapret2' not in title or title not in dictionary.get('antidpi.extras',''):
-  raise ValueError(f'Check the Zapret2 module title in {lang}')
+ if title!='ANTI DPI' or not all(dictionary.get(k) for k in ('antidpi.extras','addons.module','addons.enable','addons.ai')):
+  raise ValueError(f'Check the add-on cards in {lang}')
+ if any(re.search(r'zapret[\s-]*2|запрет[\s-]*2|nfqws|github\.com/bol-van/',value,re.I) for value in dictionary.values()):
+  raise ValueError(f'Unexpected ANTI DPI implementation label in {lang}')
 # Keep the Guide's approved Russian punctuation when refreshing the upstream panel dictionary.
 for key in ('help.rules_direct','help.rules_order','help.vpn_measurement','help.access_client_port'):
  loc['ru'][key] = loc['ru'][key].replace(' — ', ' - ')
@@ -53,7 +55,7 @@ for module in modules:
   src=re.sub(r"^import \{ BackupPanel \} from [^;]+;\s*$",'',src,flags=re.M)
   a=src.index('const backupPanel = new BackupPanel(');b=src.index('\n});',a)+len('\n});')
   src=src[:a]+src[b:]
-  a=src.index("    const entry = $('[data-backup-entry]');");b=src.index("  if (view.name === 'antidpi')",a)
+  a=src.index("    const entry = $('[data-backup-entry]');");b=src.index("  if (view.name === 'addons')",a)
   src=src[:a]+"  }\n"+src[b:]
   src=src.replace("  backupPanel.close();\n",'')
   src=src.replace("      if (!backupPanel.supported) { toast(t('error.backup_unavailable'), 'error'); break; }\n",'')

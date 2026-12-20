@@ -16,7 +16,7 @@ Primary project sources:
 - [FoxHole Core](https://github.com/foxhole-team/foxhole-core)
 - [FoxHole DB](https://github.com/foxhole-team/foxhole-db)
 
-`assets/screens/` contains 30 screenshot SVGs covering Russian and English views of VPN and Guard and the OpenWrt web dashboard. Each SVG embeds its original PNG. The six `vpn-router-full` views retain the full capture at 945×2048 in dark and light themes and 856×1800 in night. The dark and light VPN main screenshots supplied by the project author use a shared 1391×2925 viewport that excludes the Android system bars. The night VPN main screenshots use the full 856×1800 store images. All six VPN main views have the same aspect ratio. Viewports, source files and hashes are recorded in `assets/screens/crops.json`.
+`assets/screens/` contains 34 screenshot SVGs covering Russian and English views of VPN and Guard and the OpenWrt web dashboard. Each SVG embeds its original PNG. The six `vpn-router-full` views retain the full capture at 945×2048 in dark and light themes and 856×1800 in night. The dark and light VPN main screenshots supplied by the project author use a shared 1391×2925 viewport that excludes the Android system bars. The night VPN main screenshots use the full 856×1800 store images. All six VPN main views have the same aspect ratio. Viewports, source files and hashes are recorded in `assets/screens/crops.json`.
 
 The dark and light complete router screenshots were supplied by the project author. The night originals come from the project's Android store screenshots.
 
@@ -26,7 +26,7 @@ The dark and light complete router screenshots were supplied by the project auth
 - [English night router screenshot](https://github.com/foxhole-team/foxhole-vpn/blob/main/fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png)
 - [Russian night router screenshot](https://github.com/foxhole-team/foxhole-vpn/blob/main/fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_openwrt.png)
 
-Their exact Git blob and SHA256 hashes are recorded alongside the assets. Russian content uses Russian screenshots, and other translations use English screenshots. Captions and image descriptions are translated separately. The night dashboard, VPN main and complete VPN router views use their own night captures. Other night mobile views use the dark captures in grayscale.
+Their exact Git blob and SHA256 hashes are recorded alongside the assets. Russian content uses Russian screenshots, and other translations use English screenshots. Captions and image descriptions are translated separately. The night dashboard, VPN and Guard main screens, Guard router screen and complete VPN router views use their own night captures. Other night mobile views use the dark captures in grayscale.
 
 The colour and monochrome logos are in `assets/images/`, alongside site icons and a social-preview card composed from the project's branding and application screenshot.
 
@@ -47,6 +47,8 @@ Font software is served locally from `assets/fonts/`; the site does not fetch fo
 | Noto Sans CJK JP | `noto-jp.woff2`, `noto-jp-bold.woff2` | [NotoCJK-LICENSE.txt](assets/fonts/NotoCJK-LICENSE.txt); [Noto CJK](https://github.com/notofonts/noto-cjk) |
 | Noto Sans CJK SC | `noto-sc.woff2`, `noto-sc-bold.woff2` | [NotoCJK-LICENSE.txt](assets/fonts/NotoCJK-LICENSE.txt); [Noto CJK](https://github.com/notofonts/noto-cjk) |
 
+The Japanese and Simplified Chinese subsets are derived from [Noto Sans CJK 2.004](https://github.com/notofonts/noto-cjk/tree/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/OTC), © 2014–2021 Adobe. They include characters needed for the current guide and router catalog.
+
 The font software is distributed under the SIL Open Font License, Version 1.1. The accompanying Arabic and CJK notices are the complete notices from the installed font packages; they also describe packaging files and their separate terms. Those packaging notices do not change the OFL licence of the font software.
 
 Web fonts were converted from the original font software to WOFF or WOFF2. The Arabic, Japanese and Simplified Chinese WOFF2 files are subsets prepared for the bundled guide. Preserve the accompanying notices. When introducing characters absent from a subset, regenerate the subset from the licensed original or supply a complete licensed font.
@@ -63,6 +65,8 @@ The Omarchy color palettes use the MIT license. See [the bundled notice](assets/
 
 The HTML previews use icon paths from [Tabler Icons](https://github.com/tabler/tabler-icons) under the [MIT licence](assets/app-screens/Tabler-MIT.txt). The globe and map use [Natural Earth](https://www.naturalearthdata.com/) [public-domain map data](assets/app-screens/NaturalEarth-PUBLIC-DOMAIN.txt). The displayed VPN connections and network readings are examples.
 
+The site tiles use [Simple Icons 13.21.0](https://github.com/simple-icons/simple-icons/tree/13.21.0) paths distributed under CC0-1.0. Trademarks belong to their respective owners.
+
 ## OpenWrt demo panel
 
 The guide includes the FoxHole OpenWrt panel with a local demonstration adapter. The [panel licence](assets/panel-demo/OPENWRT-LICENSE.txt) and [asset notices](assets/panel-demo/ASSET-NOTICES.txt) accompany the demo.
@@ -70,3 +74,8 @@ The guide includes the FoxHole OpenWrt panel with a local demonstration adapter.
 ## VPN home star field
 
 The Guide projects the same Yale Bright Star Catalogue sky used on the Android VPN home screen. Its stellar positions and magnitudes come from the fifth revised edition distributed by NASA HEASARC. [Catalogue description](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)
+
+
+## Hardware index
+
+The hardware data in `assets/router-catalog.js` is adapted from the [OpenWrt Table of Hardware](https://toh.openwrt.org/) by the OpenWrt Wiki contributors. It is distributed under [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The index selects specification fields, separates board revisions, normalizes memory capacities and incorporates model names from the [25.12.6](https://downloads.openwrt.org/releases/25.12.6/.overview.json) and [25.12.5](https://downloads.openwrt.org/releases/25.12.5/.overview.json) firmware lists. The snapshot date, source URLs and checksums are embedded with the data. The FoxHole installer rules and estimates are maintained separately.

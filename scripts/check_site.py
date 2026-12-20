@@ -23,6 +23,7 @@ import zipfile
 
 
 LOCALES = ('en', 'ru', 'de', 'fr', 'es', 'ja', 'zh-CN', 'ar')
+OLD_DPI_COPY = re.compile(r'zapret[\s-]*2|запрет[\s-]*2|nfqws|github\.com/bol-van/', re.I)
 THEMES = ('dark', 'light', 'night')
 SCREEN_ROLES = ('vpn-main', 'vpn-router', 'vpn-router-full', 'guard-main', 'guard-router', 'dashboard')
 SECTION_IDS = (
@@ -470,6 +471,18 @@ def validate_page_controls(doc: DocumentLinks, errors: list[str]) -> None:
 
 
 def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[str, DocumentLinks]], set[str]]:
+    hardware = (root / 'assets/router-catalog.js').read_text(encoding='utf-8')
+    catalog = json.loads(hardware.removeprefix('window.FH_ROUTER_CATALOG=').strip().removesuffix(';'))
+    records = catalog['devices']
+    if len(records) < 3000 or any(len(row) != 10 or not all(row[:2]) for row in records):
+        errors.append('Hardware catalog is incomplete')
+    for ident, model, flash in [('cudy:cudy_wr3000_v1', 'WR3000', 16), ('cudy:cudy_wr3000s_v1', 'WR3000S', 128)]:
+        matching = [row for row in records if row[9] == ident]
+        if len(matching)!=1 or matching[0][:3]!=['Cudy',model,'v1'] or matching[0][4:8]!=['mediatek/filogic','aarch64_cortex-a53',256,flash]:
+            errors.append(f'{ident}: missing or ambiguous hardware revision')
+    reference = json.loads((root / 'content/en.json').read_text(encoding='utf-8'))['routerCheck']
+    if not {'search','brand','model','general','ram','flash','legacyLabel','otherTarget','otherBoard','wrongVersion','serverNote','limits'} <= reference.keys():
+        errors.append('Missing hardware compatibility labels')
     """Validate editable locale files and their ready-to-serve browser bundle."""
     locales: dict[str, dict] = {}
     documents: list[tuple[str, DocumentLinks]] = []
@@ -500,14 +513,14 @@ def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[st
                 raise ValueError('sections must be an array of objects')
             if [s.get('id') for s in sections] != list(SECTION_IDS):
                 raise ValueError('Expected the same 11 section IDs in canonical order')
-            board_tables = [s['html'] for s in sections if 'class="fh-boards"' in s.get('html', '')]
-            if len(board_tables) != 1:
-                raise ValueError('Expected exactly one hardware table')
-            board_table = board_tables[0].split('class="fh-boards">', 1)[1].split('</table>', 1)[0]
-            for model, flash, fw, mode in [('WR3000', '16', '25.12.5', 'RAM'), ('WR3000S', '128', '25.12.6', 'FLASH')]:
-                rows = [row for row in board_table.split('</tr>') if f'Cudy {model} v1' in row]
-                if len(rows) != 1 or not all(s in rows[0] for s in ('256 ', f'>{flash} ', fw, f'>{mode}<', 'AI · ', '≥ 24 ')):
-                    raise ValueError(f'{model} capacity or AI memory requirement is missing')
+            picker = value.get('routerCheck', {})
+            if (picker.keys() != reference.keys() or any(not isinstance(v,str) or not v.strip() for v in picker.values())
+                    or ui.get('checkRouter') != picker.get('action')):
+                raise ValueError('Missing router lookup translation')
+            install = next(s['html'] for s in sections if s['id']=='install')
+            if (install.count('id="router-check"') != 1 or 'class="mem-planner"' not in install
+                    or picker['general'] not in install or re.search('fh-boards|wr3000|cudy', install, re.I)):
+                raise ValueError('Expected a hardware lookup plus model-neutral requirements')
             for section in sections:
                 sid = section['id']
                 for key in ('nav', 'title', 'intro', 'html'):
@@ -537,10 +550,8 @@ def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[st
                 if sid == 'web' and (doc.app_screens != ['dashboard'] or doc.panel_demos != 1):
                     errors.append(f'content/{locale}.json (web): expected HTML dashboard preview')
                 if sid == 'android':
-                    labels = value.get('addons', {})
-                    needed = ('router','module','memory','preview','confirm','cancel','servicesEmpty','demoOffline')
-                    if doc.addon_demos != 1 or not all(labels.get(key) for key in needed):
-                        errors.append(f'content/{locale}.json: expected localized add-on preview')
+                    if doc.addon_demos or 'addons' in value:
+                        errors.append(f'content/{locale}.json: removed Android add-on demo is present')
                     if doc.app_screens or doc.router_tours != 1 or 'router-tour' not in doc.ids or any(img.get('data-screen') == 'vpn-router' for img in doc.images):
                         errors.append(f'content/{locale}.json (android): expected the router tour in the interactive management section')
                     tour = value.get('routerTour', {})
@@ -608,8 +619,9 @@ def main() -> int:
         *(f'assets/router-tour/posters/turn-{theme}.mp4' for theme in ('dark', 'light', 'night')),
         *(f'assets/router-tour/posters/front-{theme}.webp' for theme in ('dark', 'light', 'night')),
         'index.html', 'styles.css', 'app.js', 'assets/content.js', 'README.md', 'CHANGELOG.md',
+        'assets/router-check.js', 'assets/router-check.css', 'assets/router-catalog.js',
         'assets/app-screens/readme-views.js', 'assets/app-screens/readme-views.css',
-        'scripts/build_content.py', 'scripts/check_site.py', 'scripts/configure_pages.py', 'scripts/export_screen.mjs', 'scripts/export_html.py', 'scripts/build_screen_data.py', 'scripts/build_panel_demo.py', 'scripts/panel-demo-qr.svg', 
+        'scripts/build_router_catalog.py', 'scripts/build_content.py', 'scripts/check_site.py', 'scripts/configure_pages.py', 'scripts/export_screen.mjs', 'scripts/export_html.py', 'scripts/build_screen_data.py', 'scripts/build_panel_demo.py', 'scripts/panel-demo-qr.svg',
         '.github/workflows/pages.yml', '.nojekyll', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
         '.github/workflows/labels.yml', '.github/labels.json',
         '.github/ISSUE_TEMPLATE/bug_report.yml', '.github/ISSUE_TEMPLATE/documentation.yml',
@@ -711,6 +723,8 @@ def main() -> int:
             errors.append(f'{relative}: symlinks are not portable in the distribution')
         data = item.read_bytes()
         inspect_secrets(relative, data, errors)
+        if relative in ('README.md', 'index.html') and OLD_DPI_COPY.search(data.decode('utf-8')):
+            errors.append(f'{relative}: use ANTI DPI in public copy')
         suffix = item.suffix.lower()
         if suffix == '.webp':
             if len(data) < 12 or data[:4] != b'RIFF' or data[8:12] != b'WEBP':
@@ -723,6 +737,9 @@ def main() -> int:
                 reference_count += check_reference(value, item.parent, root, all_ids, relative, errors)
         if suffix == '.js' and item.name != 'content.js':
             text = data.decode('utf-8')
+            if item.name in ('app.js', 'app-screens.js', 'readme-views.js', 'panel-demo.js'):
+                if OLD_DPI_COPY.search(text):
+                    errors.append(f'{relative}: old ANTI DPI label or upstream link in the renderer')
             target_keys = panel_keys if relative.startswith('assets/panel-demo/') else used_ui_keys
             target_keys.update(re.findall(r'''(?<![\w$])t\(\s*['"]([^'"]+)['"]''', text))
             for _, value in js_resources.findall(text):
@@ -748,26 +765,78 @@ def main() -> int:
     try:
         screens = (root/'assets/app-screens/screen-data.js').read_text()
         data, _ = json.JSONDecoder().raw_decode(screens.split('window.FH_APP_SCREEN_DATA = ', 1)[1])
-        if len(set(data['serviceIcons'])) != 5 or not all(k in data['icons'] for k in ('link','trash','plus')):
-            errors.append('Zapret2 needs five distinct service icons and local action icons')
+        if data.get('androidDefaults') != {'days': 30, 'media': True, 'http3': False}:
+            errors.append('Android must default to a 30-day AI cache, media domains on and HTTP/3 observation off')
+        expected_sites = ['discord.com', 'www.youtube.com', 'www.instagram.com', 'github.com',
+                          'www.torproject.org', 'www.linkedin.com', 'www.tiktok.com']
+        if [item['domain'] for item in data['sites']] != expected_sites or not all(
+                data['icons'].get(item['icon']) for item in data['sites']):
+            errors.append('ANTI DPI needs the seven built-in sites and their local icons')
+        if not all(data['icons'].get(k) for k in ('heart','heart_broken','refresh','plus','clock')):
+            errors.append('Missing ANTI DPI or statistics preview icons')
+        areas = data['aiAreas']
+        expected_areas = ('SITE','PROFILE','DNS','BACKUP','UPDATE','SUBSCRIPTION','FAMILY','SERVER')
+        if (tuple(area['id'] for area in areas) != expected_areas
+                or any(area['selected'] is not (area['id'] == 'SITE')
+                       or area['sessions'] is not (area['id'] in ('PROFILE','BACKUP','SERVER'))
+                       or not data['icons'].get(area['icon']) for area in areas)):
+            errors.append('Check Android AI task order, initial selection, stability and icons')
+        renderer = (root/'assets/app-screens/app-screens.js').read_text()
+        if any(term in renderer for term in ('fh-addon-demo','AddonDemo','data-fd-area','fd-fw-stats','fd-dns-stats')):
+            errors.append('Removed standalone demo remains in the Guide bundle')
+        if not all(data[group].get(key) for group in ('icons','guardIcons') for key in ('dns','fire')):
+            errors.append('Missing native Android artwork')
         names = {locale: data['strings'][locale]['zapretName'] for locale in LOCALES}
         for locale, name in names.items():
             strings = data['strings'][locale]
-            if not all(strings.get(k) for k in ('direct_services','direct_consent','feedLoading','feedDescription','feedUnavailable')):
-                errors.append(f'{locale}: incomplete control services or FoxHole DB preview')
-            if strings.get('direct_yandex') != ('Яндекс' if locale == 'ru' else 'Yandex'):
-                errors.append(f'{locale}: control service label differs from the native list')
-            service_keys = ('add','url','notice','invalid','remove_named','delete','cancel','confirm','search','empty')
-            if not all(strings.get('control_services_'+key) for key in service_keys):
-                errors.append(f'{locale}: missing custom service labels')
+            fw_keys = ('apps_now','blocked','policy','kill','unattributed','no_data','partial')
+            if not strings.get('cli_stats_firewall_title') or not all(
+                    strings.get('fw_stats_'+key) for key in fw_keys):
+                errors.append(f'{locale}: missing Guard firewall counts or coverage labels')
+            dns_keys = ('ads','trackers','telemetry','malicious','no_category','no_app','other_apps',
+                        'unavailable','partial','categories','apps')
+            if not all(strings.get('dns_stats_'+key) for key in dns_keys):
+                errors.append(f'{locale}: missing Guard DNS measurement or coverage labels')
+            if not all(strings.get(k) for k in ('zapret_create_title','zapret_website','zapret_choose','zapret_remove',
+                                               'zapret_profile_help','dpix_address','dpix_settings','dpix_period',
+                                               'dpix_count','dpix_profiles','router_dpi_refresh','router_connect','router_disconnect',
+                                               'site_http3','site_h3_note','site_h3_seen','site_media','site_media_note','about_zapret_scope')):
+                errors.append(f'{locale}: incomplete preset selection or compatibility information')
+            modes = [strings.get('direct_'+key) for key in ('header','sni','sni_start','sni_end')]
+            if not all(modes) or len(set(modes)) != 4:
+                errors.append(f'{locale}: expected four distinct direct TLS options')
             if not all(strings.get('router_dpi_'+key) for key in ('mode','ask','auto','auto_note','ask_note','proposal','parameters')):
                 errors.append(f'{locale}: missing router policy or notification copy')
             sections = {s['id']:s['html'] for s in locales[locale]['sections']}
-            intro = sections['android'].split('<fh-addon-demo>', 1)[0].rsplit('<h3>', 1)[-1]
-            if 'Zapret2' not in name or name not in intro.split('</h3>', 1)[0] or 'FoxHole Core' not in intro:
-                errors.append(f'{locale}: Guide and Android module names or implementation notes differ')
-            if re.search(r'zapret2', intro.replace('Zapret2',''), re.I):
-                errors.append(f'{locale}: inconsistent Zapret2 capitalization')
+            android = sections['android']
+            intro = android
+            labels = {strings.get(area['label']) for area in areas}
+            adaptive = [v for k,v in strings.items() if k.startswith('adapt_')]
+            if (len(labels) != 8 or not all(labels) or len(adaptive) != 36 or not all(adaptive)
+                    or '%1$d' not in strings['adapt_ms']
+                    or not all(strings[k] in intro for k in ('adapt_scopes','adapt_learning','adapt_network','adapt_weighted'))
+                    ):
+                errors.append(f'{locale}: incomplete Android AI settings, examples or network details')
+            retention = [strings.get('ml_'+key, '') for key in ('session', 'week', 'month')]
+            if (not all(retention) or len(set(retention)) != 3 or ' · '.join(retention) not in intro
+                    or f'<strong>{retention[-1]}</strong>' not in intro or '30' not in intro
+                    or 'ml_custom' in strings):
+                errors.append(f'{locale}: expected three Android AI cache choices with Month selected by default')
+            for term in (*modes, strings.get('site_media'), strings.get('site_http3'), '1184', 'QUIC v1',
+                         'www.youtube.com', 'discord.com', 'REALITY', 'Vision', 'XUDP', 'ECH'):
+                if not term or term not in android:
+                    errors.append(f'{locale}: missing Android option or scope note: {term}')
+            if '1184' not in sections['install']:
+                errors.append(f'{locale}: memory planner must use the current cache size')
+            if (name != 'ANTI DPI' or strings['zapret_choose'] != name
+                    or strings['about_zapret_scope'] not in html.unescape(re.sub('<[^>]+>', '', intro))
+                    or not all(name in strings[key] for key in ('dpix_settings','zapret_start','zapret_stop'))
+                    or 'FoxHole AI' not in strings['ml_ai_scope']
+                    ):
+                errors.append(f'{locale}: Guide, widget, AI and ANTI DPI labels or scope differ')
+            if (OLD_DPI_COPY.search(json.dumps(locales[locale], ensure_ascii=False))
+                    or any(OLD_DPI_COPY.search(value) for value in strings.values() if isinstance(value, str))):
+                errors.append(f'{locale}: old name or implementation reference in ANTI DPI copy')
     except (OSError, IndexError, KeyError, ValueError, TypeError) as exc:
         names = {}
         errors.append(f'Android preview labels: {exc}')
@@ -778,8 +847,11 @@ def main() -> int:
         for locale in LOCALES:
             table = panel['locales']['zh' if locale == 'zh-CN' else locale]
             name = names.get(locale)
-            if not name or table.get('antidpi.title') != name or name not in table.get('antidpi.extras', '') or 'Zapret2' not in table.get('antidpi.module', ''):
-                errors.append(f'Panel {locale}: check Zapret2 title, settings entry and status')
+            if (name != 'ANTI DPI' or table.get('antidpi.title') != name
+                    or not all(table.get(k) for k in ('antidpi.extras','addons.module','addons.ai','addons.enable'))
+                    or name not in table.get('antidpi.module', '')
+                    or any(OLD_DPI_COPY.search(value) for value in table.values())):
+                errors.append(f'Panel {locale}: check ANTI DPI title, settings entry and status')
             missing = panel_keys - set(table)
             if missing:
                 errors.append(f'Panel {locale}: missing UI keys: {", ".join(sorted(missing))}')

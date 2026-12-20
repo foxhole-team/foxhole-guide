@@ -20,6 +20,7 @@
     const routerId='cf80ecb767f71bb6f0a2b4e49c376ebf511494b9b1fb92bded0d31a3d073493d';
     const catalogId='b4afb89c1834c06107e2b728ebccb6c1dd91739376bcf5ecf317900d77bd080b';
     const clients=[['iPhone','smartphone'],['Android','smartphone'],['Mac','computer']];
+    const memAvailableKiB=162000;
     const devices=clients.map(([name,deviceType],i)=>({id:'guide-device-'+(i+1),name,deviceType,address:'192.0.2.'+(10+i),ip:'192.0.2.'+(10+i),mac:'02:00:00:00:00:'+String(10+i),route:'direct'}));
     const example=D.exampleURI, v='1.2.0-r1', boot=Date.now(), publicIp='1.1.1.1';
     let pin='123456', serial=1, session=null, pairings=[{id:'pair-'+id(),name:'FoxHole VPN',client:'vpn',clientVersion:'1.5.0',created:Math.floor(boot/1000)-900}];
@@ -54,7 +55,7 @@
     function logs() {
       const none={available:true,events:[]};
       return {schema:2,storage:'FLASH',available:true,reason:null,retentionSeconds:2592000,sharePercent:2,limitBytes:262144,reserveBytes:65536,totalRecords:0,droppedRecords:0,
-        beforeSequence:0,hasMore:false,entries:[],snapshot:{schema:1,collectedAtUnixMs:Date.now(),memAvailableKiB:162000,uptimeSeconds:274354,runtime:{phase:state.runtime.phase,error:null},
+        beforeSequence:0,hasMore:false,entries:[],snapshot:{schema:1,collectedAtUnixMs:Date.now(),memAvailableKiB,uptimeSeconds:274354,runtime:{phase:state.runtime.phase,error:null},
           package:none,kernel:none,core:{...none,eventsAvailable:true,phase:state.runtime.connected?'running':'stopped'},recent:events}};
     }
     function updateStatus(){return {schema:1,supported:true,routerId,revision:updateRevision,currentVersion:v,
@@ -65,6 +66,7 @@
     function engineStatus(){return {schema:1,busy:false,managementSupported:true,routerId,catalogSha256:catalogId,revision:engineRevision,
       activeOwnJob:null,lastOwnJob:engineJob,entries:['hysteria2','vless','wireguard'].map(k=>({id:k,installed:engines.includes(k),availability:'AVAILABLE',storage:'FLASH',version:'1.0.5',
       binarySha256:engines.includes(k)?catalogId:null,active:state.runtime.connected&&k==='hysteria2',updateAvailable:false}))};}
+    let siteList={revision:0,entries:D.sites.map(({domain,name},i)=>({host:domain,name,on:i===0}))};
     let aiRevision=0, retention='session', days=0;
     async function request(action,p={}) {
       if(action==='unlock'){if(p.pin!==pin)fail('invalid_pin');session='demo-'+id();return clone({token:session,state,pinChangeRequired:false,licenseRequired:false});}
@@ -77,6 +79,12 @@
       if(action==='state')return clone(state);
       if(action==='antidpi.apply'){
         const doc=p.document;
+        if(doc?.action==='setSites'){
+          if(doc.routerId!==routerId||doc.confirmed!==true||doc.expectedRevision!==aiRevision||
+             doc.expectedSites!==siteList.revision||!Array.isArray(doc.sites)||doc.sites.length>64) fail('revision_conflict');
+          siteList={revision:siteList.revision+1,entries:clone(doc.sites)};
+          return request('antidpi.status',{token:p.token});
+        }
         if(!doc || doc.action!=='setCacheRetention' || doc.schemaVersion!==1 || !doc.confirmed ||
            doc.routerId!==routerId || doc.expectedRevision!==aiRevision) fail('revision_conflict');
         const target=doc.retention==='custom'?doc.days:({session:0,week:7,month:30})[doc.retention];
@@ -84,9 +92,10 @@
         retention=doc.retention;days=target;aiRevision++;
         return request('antidpi.status',{token:p.token});
       }
-      if(action==='antidpi.status')return {
+      if(action==='antidpi.status')return {siteList:clone(siteList),
         schemaVersion:1,available:false,activeCatalogSha256:null,stagedCatalogSha256:null,engineCapabilitySha256:null,
         ml:{available:false,reason:'module_missing',applyPolicy:'ask',policyWritable:false,pendingRecommendation:null,
+          diagnostics:{schemaVersion:1,availableKiB:memAvailableKiB,cacheLimitBytes:65536,scopes:[],learning:null,network:null},
           settings:{schemaVersion:1,requested:false,enabled:false,retention,days,cacheBytes:0}},
         state:{schemaVersion:1,scope:'router',routerId,revision:aiRevision,selectionMode:'manual',desiredEnabled:false,
           surfaceRevealed:false,runtimeState:'incompatible',reasonCode:'moduleUnavailable',dataStatus:'rejected',activePresetId:null}
@@ -242,7 +251,7 @@
       }
       :root :is(button,a,input,select,textarea,[tabindex]):focus-visible {outline:2px solid var(--accent);outline-offset:1px}
     ` : '';
-    const input={...config,copy:words,flags:pack.flags,locales:pack.locales,qr:pack.qr};
+    const input={...config,copy:words,sites:window.FH_APP_SCREEN_DATA.sites,flags:pack.flags,locales:pack.locales,qr:pack.qr};
     const script='('+frameBoot.toString()+')('+json(input)+',('+makeDemoBridge.toString()+'),('+window.FH_PANEL_RUN.toString()+'));';
     return '<!doctype html><html lang="'+escape(config.locale)+'" dir="'+(config.lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+escape(csp)+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape((words[config.locale]||words.en).name)+'</title><style>'+pack.style+extras+moduleCss+nativeCss+'.country-flag,[data-language-flag],.setting-picker-trigger [data-language-flag]{width:1em;height:.7em;object-fit:contain}'+'</style></head><body>'+pack.body+'<script nonce="'+nonce+'">'+script.replace(/<\/script/gi,'<\\/script')+'</script></body></html>';
   }
