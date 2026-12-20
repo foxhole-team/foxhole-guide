@@ -14,7 +14,9 @@
         script.textContent = embedded.textContent;
         document.head.append(script);
       } else {
-        script.src = new URL(name + '.js', base).href;
+        const url = new URL(name + '.js', base);
+        url.search = new URL(base).search;
+        script.src = url.href;
         await new Promise((resolve, reject) => {
           script.onload = resolve;
           script.onerror = () => reject(new Error('Could not load ' + name));

@@ -48,8 +48,15 @@ def configure(root: Path, base_url: str) -> None:
     result = re.sub(r'<(?:meta|link)\b[^>]*\bdata-deploy-url="[^"]*"[^>]*>', replace_tag, source)
     if count != 4:
         raise ValueError(f'Expected 4 canonical/social URL tags, found {count}.')
-    for asset, attribute in (('styles.css', 'href'), ('app.js', 'src')):
-        version = sha256((root / asset).read_bytes()).hexdigest()[:16]
+    assets = [('styles.css', 'href'), ('app.js', 'src'), ('assets/content.js', 'src'),
+              ('assets/app-screens/screen-data.js', 'src'), ('assets/router-tour/router-tour.css', 'href'),
+              ('assets/router-tour/router-intro.js', 'src'), ('assets/router-tour/router-loader.js', 'src')]
+    for asset, attribute in assets:
+        fingerprint = sha256((root / asset).read_bytes())
+        if asset.endswith('router-loader.js'):
+            for path in ('router-model.js', 'router-tour.js'):
+                fingerprint.update((root / 'assets/router-tour' / path).read_bytes())
+        version = fingerprint.hexdigest()[:16]
         reference = rf'\b{attribute}="{re.escape(asset)}(?:\?v=[0-9a-f]+)?"'
         result, changed = re.subn(reference, f'{attribute}="{asset}?v={version}"', result)
         if changed != 1:

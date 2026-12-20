@@ -27,7 +27,7 @@ OLD_DPI_COPY = re.compile(r'zapret[\s-]*2|запрет[\s-]*2|nfqws|github\.com/
 THEMES = ('dark', 'light', 'night')
 SCREEN_ROLES = ('vpn-main', 'vpn-router', 'vpn-router-full', 'guard-main', 'guard-router', 'dashboard')
 SECTION_IDS = (
-    'overview', 'install', 'web', 'android', 'pairing', 'routing',
+    'overview', 'requirements', 'install', 'web', 'android', 'pairing', 'routing',
     'games', 'home', 'updates', 'troubleshooting', 'verification',
 )
 REQUIRED_UI_KEYS = frozenset({"documentTitle", "contents", "settingsTitle", "chooseLanguage", "appearance", "search", "preferencesSession"})
@@ -512,14 +512,14 @@ def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[st
             if not isinstance(sections, list) or any(not isinstance(s, dict) for s in sections):
                 raise ValueError('sections must be an array of objects')
             if [s.get('id') for s in sections] != list(SECTION_IDS):
-                raise ValueError('Expected the same 11 section IDs in canonical order')
+                raise ValueError('Expected the same section IDs in canonical order')
             picker = value.get('routerCheck', {})
             if (picker.keys() != reference.keys() or any(not isinstance(v,str) or not v.strip() for v in picker.values())
                     or ui.get('checkRouter') != picker.get('action')):
                 raise ValueError('Missing router lookup translation')
-            install = next(s['html'] for s in sections if s['id']=='install')
-            if (install.count('id="router-check"') != 1 or 'class="mem-planner"' not in install
-                    or picker['general'] not in install or re.search('fh-boards|wr3000|cudy', install, re.I)):
+            hardware = next(s['html'] for s in sections if s['id']=='requirements')
+            if (hardware.count('id="router-check"') != 1 or 'class="mem-planner"' not in hardware
+                    or picker['general'] not in hardware or re.search('fh-boards|wr3000|cudy', hardware, re.I)):
                 raise ValueError('Expected a hardware lookup plus model-neutral requirements')
             for section in sections:
                 sid = section['id']
@@ -558,8 +558,12 @@ def validate_locales(root: Path, errors: list[str]) -> tuple[dict, list[tuple[st
                     steps = tour.get('steps', [])
                     if len(steps) != 4 or not all(step.get('title') and step.get('body') for step in steps):
                         errors.append(f'content/{locale}.json: expected localized display, radio, WAN and LAN descriptions')
-                    if not all(tour.get(key) for key in ('label', 'previous', 'next', 'demo', 'replay')):
+                    if not all(tour.get(key) for key in ('label', 'previous', 'next', 'demo', 'replay', 'skip')):
                         errors.append(f'content/{locale}.json: missing router tour labels')
+                    captions = tour.get('showcase', {})
+                    if not all(isinstance(captions.get(key), str) and captions[key].strip()
+                               for key in ('lcd', 'radio0', 'lan1', 'wan', 'clock', 'body')):
+                        errors.append(f'content/{locale}.json: missing router showcase captions')
             locales[locale] = value
         except (ValueError, TypeError, KeyError, UnicodeError) as exc:
             errors.append(f'content/{locale}.json: {exc}')
@@ -616,7 +620,6 @@ def main() -> int:
         'assets/router-tour/router-tour.js', 'assets/router-tour/router-tour.css',
         'assets/router-tour/router-model.js', 'assets/router-tour/MODEL-LICENSE.txt',
         'assets/router-tour/router-loader.js', 'assets/router-tour/router-intro.js',
-        *(f'assets/router-tour/posters/turn-{theme}.mp4' for theme in ('dark', 'light', 'night')),
         *(f'assets/router-tour/posters/front-{theme}.webp' for theme in ('dark', 'light', 'night')),
         'index.html', 'styles.css', 'app.js', 'assets/content.js', 'README.md', 'CHANGELOG.md',
         'assets/router-check.js', 'assets/router-check.css', 'assets/router-catalog.js',
@@ -826,7 +829,7 @@ def main() -> int:
                          'www.youtube.com', 'discord.com', 'REALITY', 'Vision', 'XUDP', 'ECH'):
                 if not term or term not in android:
                     errors.append(f'{locale}: missing Android option or scope note: {term}')
-            if '1184' not in sections['install']:
+            if '1184' not in sections['requirements']:
                 errors.append(f'{locale}: memory planner must use the current cache size')
             if (name != 'ANTI DPI' or strings['zapret_choose'] != name
                     or strings['about_zapret_scope'] not in html.unescape(re.sub('<[^>]+>', '', intro))

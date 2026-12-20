@@ -15,7 +15,7 @@
   window.FH_ROUTER_TOUR_COPY = Object.fromEntries(Object.entries(window.FH_CONTENT || {}).map(([code, content]) => [code, content.routerTour]));
   const THEME_ICONS = {light: 'sun', dark: 'moon', night: 'eclipse'};
   const appearances = window.FH_GUIDE_THEMES;
-  const SECTION_ICONS = {overview:'book',install:'download',web:'globe',android:'phone',pairing:'router',routing:'list',games:'gamepad',home:'home',updates:'refresh',troubleshooting:'tool',verification:'shield'};
+  const SECTION_ICONS = {overview:'book',requirements:'router',install:'download',web:'globe',android:'phone',pairing:'router',routing:'list',games:'gamepad',home:'home',updates:'refresh',troubleshooting:'tool',verification:'shield'};
   const $ = (s, parent=document) => parent.querySelector(s);
   const $$ = (s, parent=document) => [...parent.querySelectorAll(s)];
   const validLanguage = value => LOCALES.some(item=>item.code===value);
@@ -405,11 +405,6 @@
 
   function enhanceContent() {
     const content=$('#guide-content');
-    const installHeading=$('#install h3',content);
-    if(installHeading && !$('a',installHeading)) {
-      const verification=document.createElement('a');verification.href='#verification';
-      verification.textContent=installHeading.textContent;installHeading.replaceChildren(verification);
-    }
     for (const heading of $$('.guide-section h2, .guide-section h3',content)) {
       if (heading.querySelector('svg')) continue;
       const sectionId=heading.closest('.guide-section').id;
@@ -549,7 +544,7 @@
       target.classList.add('is-visible');
       target.scrollIntoView({behavior:smooth&&!reducedMotion.matches?'smooth':'auto',block:'start'});
       if(target.hasAttribute('tabindex'))target.focus({preventScroll:true});
-      setActive(id==='router-check'||id==='router-memory'?'install':id);
+      setActive(id==='router-check'||id==='router-memory'?'requirements':id);
     };
     // Native dialogs keep the page inert until close, so focus follows their exit.
     if($('dialog[open]'))closeDialogs().then(closed=>{if(closed)navigate();});

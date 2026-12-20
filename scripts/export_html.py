@@ -48,9 +48,6 @@ def export(target):
     for name in ('router-model', 'router-tour'):
         source=(router/(name+'.js')).read_text().replace('</script',r'<\/script')
         blocks.append(f'<script id="fh-embedded-{name}" type="text/plain">{source}</script>')
-    for theme in ('dark', 'light', 'night'):
-        video=base64.b64encode((router/'posters'/f'turn-{theme}.mp4').read_bytes()).decode()
-        blocks.append(f'<script id="fh-router-turn-{theme}" type="application/octet-stream">{video}</script>')
     packed=base64.b64encode((ROOT/'assets/panel-demo/panel-pack.js').read_bytes()).decode()
     blocks.append('<script id="fh-panel-pack-data" type="application/octet-stream">'+packed+'</script>')
     notices=[ROOT/'LICENSE',ROOT/'THIRD_PARTY_NOTICES.md']

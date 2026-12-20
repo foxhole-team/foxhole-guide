@@ -28,8 +28,8 @@
 
 **In the [published Guide](https://foxhole-team.github.io/foxhole-guide/)**
 
-- Inspect the interactive router on a phone or desktop. The viewer respects reduced motion preferences.
-- Estimate RAM and storage costs in the [memory planner](https://foxhole-team.github.io/foxhole-guide/#install).
+- Scroll down for a quick tour of the router displays, antennas and ports. Scrolling back up skips the tour. Drag the model to turn it, tap a part for details or use the arrows. Reduced motion keeps camera changes manual.
+- Estimate RAM and storage costs in the [memory planner](https://foxhole-team.github.io/foxhole-guide/#router-memory).
 
 See the [changelog](CHANGELOG.md) for the full list of changes.
 
@@ -78,7 +78,7 @@ The Guide’s **Appearance** menu has **14 choices**. Three are FoxHole Original
 | Guard and VPN on Android | Choose System, FoxHole Original Theme or one of the same 11 palettes. Under Original, choose Light, Dark or Night. |
 | OpenWrt panel and its Guide demo | Choose FoxHole Original Theme or one of the 11 palettes. Under Original, choose Light, Dark or Night. |
 
-Reference screenshots and router intro videos use the three base modes. Accent colors are separate settings.
+Reference screenshots and router preview images use the three base modes. The live viewer follows the selected palette and accent.
 
 ## FoxHole ecosystem
 

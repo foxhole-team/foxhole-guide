@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Moved minimum requirements, the router lookup and memory estimates ahead of installation. Requirements now has its own entry in the contents.
+- Follow a short, scroll-driven tour of the router with localized callouts, sharper displays and close-ups of the ports. Upward scrolling skips the tour.
+- Updated the illustrated router and removed the outdated web-panel note about hiding the paired devices shortcut.
+
+## Published Guide · 12a412a
+
 - Added offline router search by manufacturer, model and hardware revision. The results distinguish OpenWrt availability from FoxHole installation support and fill in available hardware specifications in the memory calculator.
 - Replaced the fixed router comparison table with general requirements and firmware checks.
 - Centered the footer and added icons for social links and the five project repositories.

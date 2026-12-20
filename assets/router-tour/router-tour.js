@@ -67,6 +67,55 @@
   }
 
   const srgb = x => x < .0031308 ? 12.92*x : 1.055*Math.pow(x, 1/2.4)-.055;
+  // Re-surface solid trim within its GLB bounds. Keep the sockets, pins,
+  // labels, LCD planes and antenna pivots in their authored coordinates.
+  function machinedPart(name,world) {
+    const shell=/^Pixel_(Base_Shadow|Lower_Armor|Core_Housing|Upper_Gasket|Stepped_Lid_Rim|Orange_Lid(_Understep)?)$/.test(name);
+    const led=/_LED$|_Terminal_Light$/.test(name);
+    const aerial=/_Spine$|_Terminal$|_Joint$/.test(name);
+    const trim=/_Frame_(Top|Bottom|Left|Right)$|_Bezel(_(Top|Bottom|Left|Right))?$|_Boot$|_Plug_Body$|_Square_Head$|_Face$|_Recess$|_Cavity$|_Cartridge$/.test(name);
+    if(!shell&&!led&&!aerial&&!trim)return;
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<world.length;i++){
+      const k=i%3;lo[k]=Math.min(lo[k],world[i]);hi[k]=Math.max(hi[k],world[i]);
+    }
+    const center=hi.map((x,k)=>(x+lo[k])*.5),extent=hi.map((x,k)=>(x-lo[k])*.5);
+    if(Math.min(...extent)<.008)return;
+    const axis=shell||aerial||/_Cartridge$/.test(name)?1:2,a=(axis+1)%3,b=(axis+2)%3;
+    const minor=Math.min(extent[a],extent[b]),h=extent[axis];
+    const radius=Math.min(minor*.96,shell?.235:led?minor:Math.min(.055,minor*.48));
+    const bevel=Math.min(radius*.78,h*.58,shell?.045:led?.018:.016);
+    const steps=shell?6:led?3:aerial?2:1,ring=4*(steps+1);
+    const positions=[],normals=[],indices=[];
+    const profile=shell?[-90,-45,0,0,45,90]:[-90,0,0,90];
+    for(let row=0;row<profile.length;row++){
+      const t=profile[row]*Math.PI/180,s=Math.sin(t),c=Math.cos(t);
+      const d=(row<profile.length/2?-1:1)*(h-bevel)+bevel*s;
+      const r=radius-bevel*(1-c);
+      for(let k=0;k<4;k++)for(let j=0;j<=steps;j++){
+        const angle=(k+j/steps)*Math.PI/2,x=Math.cos(angle),y=Math.sin(angle);
+        const p=positions.length;
+        positions[p+axis]=center[axis]+d;
+        positions[p+a]=center[a]+(k===0||k===3?1:-1)*(extent[a]-radius)+x*r;
+        positions[p+b]=center[b]+(k<2?1:-1)*(extent[b]-radius)+y*r;
+        normals[p+axis]=s;normals[p+a]=x*c;normals[p+b]=y*c;
+      }
+      if(row)for(let j=0;j<ring;j++){
+        const u=(row-1)*ring+j,v=(row-1)*ring+(j+1)%ring;
+        indices.push(u,v,v+ring,u,v+ring,u+ring);
+      }
+    }
+    const top=(profile.length-1)*ring;
+    for(let j=1;j<ring-1;j++)indices.push(0,j+1,j,top,top+j,top+j+1);
+    return {positions,normals,indices};
+  }
+  // Roughness, metal fraction and cavity visibility.
+  const finishes={
+    inset:[.84,0,.56],darkMetal:[.48,.38,.84],body:[.60,.12,1],edge:[.36,.66,1],
+    top:[.49,.17,1],topShade:[.56,.15,.83],edgeHi:[.28,.76,1],rubber:[.85,0,.82],
+    metal:[.35,.69,.96],screw:[.29,.82,.93],displayFrame:[.49,.32,.72],ink:[.72,0,1],
+    contact:[.24,.79,.99],accent:[.42,.16,1],cable:[.68,.01,.94]
+  };
   let cachedScene;
   function readScene() {
     if (cachedScene) return cachedScene;
@@ -92,21 +141,25 @@
       return result;
     }
     let clockAnchor;
-    const vertices = [], anchors = [], glassTriangles=[];
+    const vertices = [], surfaces = [], faceNormals=[], anchors = [], glassTriangles=[];
     const snapshot=demoInstruments(gltf.nodes[gltf.scenes[gltf.scene].nodes[0]].extras.displaySnapshot);
     const materialRows=[],faceLight=[],roles=gltf.materials.map(m=>(m.name||'').replace(/^pixel:/,''));
     function append(prim, name, matrix, antenna) {
       const attr = prim.attributes;
       const p = accessor(attr.POSITION);
       const uv = attr.TEXCOORD_0 == null ? null : accessor(attr.TEXCOORD_0);
-      const indices = prim.indices == null ? null : accessor(prim.indices);
+      let indices = prim.indices == null ? null : accessor(prim.indices);
       const color = (gltf.materials[prim.material].pbrMetallicRoughness?.baseColorFactor || [1,1,1]).slice(0,3).map(srgb);
       const screen = name === 'Monochrome_Pixel_Display' ? 1 : name === 'Router_VPN_Uptime_Display' ? 2 : 0;
       if(screen)roles[prim.material]=screen===1?'lcd':'clock';
-      const world = new Float32Array(p.length);
+      let world = new Float32Array(p.length);
       for (let i = 0; i < p.length; i += 3) world.set(transform(matrix, p[i], p[i+1], p[i+2]), i);
-      const mappedUV=screen ? glassCoordinates(world) : uv;
-      const count = indices ? indices.length : p.length/3;
+      const part=!screen&&machinedPart(name,world);
+      if(part){world=part.positions;indices=part.indices;}
+      const mappedUV=screen ? glassCoordinates(world) : part?null:uv;
+      const count = indices ? indices.length : world.length/3;
+      const role=roles[prim.material],finish=finishes[role]||[.29,.03,1];
+      const cavity=/_Cavity$/.test(name)?.24:/_Inner_|_Pocket$|_Latch_Wall/.test(name)?.66:1;
       for (let i = 0; i < count; i += 3) {
         const tri = indices ? [indices[i],indices[i+1],indices[i+2]] : [i,i+1,i+2];
         const [a,b,c] = tri.map(index => index*3);
@@ -116,9 +169,14 @@
         const n = Math.hypot(nx,ny,nz);
         if (n < .0000001) continue;
         const light = .76+.24*(ny*.81+nz*.40-nx*.42)/n;
+        faceNormals.push(nx/n,ny/n,nz/n);
         materialRows.push(prim.material);faceLight.push(light);
         if(screen)glassTriangles.push(vertices.length/30);
         for (const j of tri) {
+          const k=j*3;
+          if(part)surfaces.push(part.normals[k],part.normals[k+1],part.normals[k+2]);
+          else surfaces.push(nx/n,ny/n,nz/n);
+          surfaces.push(finish[0],finish[1],finish[2]*cavity);
           vertices.push(world[j*3],world[j*3+1],world[j*3+2], color[0]*light,color[1]*light,color[2]*light,
             mappedUV ? mappedUV[j*2] : 0, mappedUV ? mappedUV[j*2+1] : 0, screen, antenna ? 1 : 0);
         }
@@ -162,37 +220,12 @@
     for (const root of gltf.scenes[gltf.scene].nodes) visit(root, identity, false);
     cachedScene = { vertices: new Float32Array(vertices), anchors, clockAnchor, snapshot, glassTriangles };
     cachedScene.materialRows=new Uint16Array(materialRows);
+    cachedScene.surfaces=new Float32Array(surfaces);
+    cachedScene.faceNormals=new Float32Array(faceNormals);
     cachedScene.faceLight=new Float32Array(faceLight);cachedScene.roleNames=roles;
     return cachedScene;
   }
 
-  // The same five-by-seven cell layout as the native router displays.
-  const glyphs = {
-    '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,2,4,8,31],
-    '3':[30,1,1,14,1,1,30],'4':[2,6,10,18,31,2,2],'5':[31,16,16,30,1,1,30],
-    '6':[6,8,16,30,17,17,14],'7':[31,1,2,4,8,8,8],'8':[14,17,17,14,17,17,14],
-    '9':[14,17,17,15,1,2,12], A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30],
-    C:[14,17,16,16,16,17,14], D:[30,17,17,17,17,17,30], E:[31,16,16,30,16,16,31],
-    F:[31,16,16,30,16,16,16], G:[14,17,16,23,17,17,15], H:[17,17,17,31,17,17,17],
-    I:[14,4,4,4,4,4,14], L:[16,16,16,16,16,16,31], M:[17,27,21,21,17,17,17],
-    N:[17,25,25,21,19,19,17], O:[14,17,17,17,17,17,14], P:[30,17,17,30,16,16,16],
-    R:[30,17,17,30,20,18,17], S:[15,16,16,14,1,1,30], T:[31,4,4,4,4,4,4],
-    U:[17,17,17,17,17,17,14], V:[17,17,17,17,17,10,4], W:[17,17,17,21,21,21,10],
-    Y:[17,17,10,4,4,4,4], '.':[0,0,0,0,0,12,12], '/':[1,2,2,4,8,8,16],
-    '%':[25,26,2,4,8,11,19], '°':[6,9,9,6,0,0,0], '?':[14,17,1,2,4,0,4],
-    '↓':[4,4,4,4,21,14,4], '↑':[4,14,21,4,4,4,4]
-  };
-  // Three-by-five lettering keeps full speed units and both clock fields on the phone thumbnail.
-  const compactGlyphs = {
-    '0':[7,5,5,5,7],'1':[2,6,2,2,7],'2':[7,1,7,4,7],'3':[7,1,7,1,7],
-    '4':[5,5,7,1,1],'5':[7,4,7,1,7],'6':[7,4,7,5,7],'7':[7,1,2,2,2],
-    '8':[7,5,7,5,7],'9':[7,5,7,1,7],A:[2,5,7,5,5],B:[6,5,6,5,6],C:[7,4,4,4,7],
-    D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],G:[7,4,5,5,7],H:[5,5,7,5,5],
-    I:[7,2,2,2,7],L:[4,4,4,4,7],M:[5,7,7,5,5],N:[5,7,7,7,5],O:[7,5,5,5,7],
-    P:[7,5,7,4,4],R:[6,5,6,5,5],S:[7,4,7,1,7],T:[7,2,2,2,2],U:[5,5,5,5,7],
-    V:[5,5,5,5,2],Y:[5,5,2,2,2],'/':[1,1,2,4,4],'.':[0,0,0,0,2],'%':[5,1,2,4,5],
-    '°':[6,6,0,0,0],'?':[7,1,2,0,2],'↓':[2,2,2,7,2],'↑':[2,7,2,2,2]
-  };
   const lcdImages=new Map(), atlasScale=2, atlasWidth=1024*atlasScale, atlasHeight=256*atlasScale;
   // Main glass measures 3.04 × .76 model units; the clock is .80 × .30.
   const glassTiles=[null,{x:8,y:8,w:600,h:150},{x:640,y:8,w:224,h:84}];
@@ -201,95 +234,145 @@
     return [(x*s+.5)/atlasWidth,(y*s+.5)/atlasHeight,(w*s-1)/atlasWidth,(h*s-1)/atlasHeight];
   }
   function displayAtlas(sample,tint,vpnClock=false) {
-    const miniature=sample.miniature===true;
-    const key=(tint||'night')+(sample.demoSearch?':ready':vpnClock?':vpn':':uptime')+(miniature?':small':'');
+    const mini=sample.miniature===true;
+    const history=(sample.trafficHistoryMbps||[]).filter(Number.isFinite);
+    const key=JSON.stringify([tint,mini,sample.demoSearch,vpnClock,sample.gameMode,sample.vpn,
+      sample.downloadMbps,sample.uploadMbps,sample.latencyMs,history,sample.cpuPercent,
+      sample.ramPercent,sample.flashUsedPercent,sample.temperatureC,sample.routerUptimeSeconds,sample.vpnUptimeSeconds]);
     if(lcdImages.has(key))return lcdImages.get(key);
     const atlas=document.createElement('canvas');
     atlas.width=atlasWidth;atlas.height=atlasHeight;
     const c=atlas.getContext('2d');
     c.scale(atlasScale,atlasScale);
-    const ink=tint?'#253c45':'#dce8e7';
-    function face(index) {
-      const tile=glassTiles[index];
+    const tone=(base,amount)=>'#'+mixedColor(base,parseInt(tint.slice(1),16),amount).toString(16).padStart(6,'0');
+    const ink=tint?'#071b24':'#f3f9f9',signal=tint?tone(0x061827,.38):'#f5fbfb';
+    const muted=tint?'#253c43':'#c0cfcf',white='#f7fcfd';
+    const band=tint?tone(0x081b26,.14):'#080c0d';
+    function face(index,header) {
+      const tile=glassTiles[index],w=tile.w,h=tile.h;
       c.save();c.translate(tile.x,tile.y);
-      if(tint){
-        const light=c.createLinearGradient(0,0,tile.w*.18,tile.h);
-        const blend=(base,amount)=>{
-          const a=parseInt(base,16),b=parseInt(tint.slice(1),16);
-          const swatch=[16,8,0].map(shift=>Math.round(((a>>shift)&255)*(1-amount)+((b>>shift)&255)*amount));
-          return 'rgb('+swatch.join(',')+')';
+      // Extend both substrate and header under the bezel for mipmap sampling.
+      const glass=c.createLinearGradient(0,0,w*.07,h);
+      glass.addColorStop(0,tint?tone(0xb9d1da,.16):'#101819');
+      glass.addColorStop(.36,tint?tone(0xf2fcfc,.085):'#030607');
+      glass.addColorStop(1,tint?tone(0xd2e7eb,.14):'#000000');
+      c.fillStyle=glass;c.fillRect(-6,-6,w+12,h+12);
+      if(header){
+        c.fillStyle=band;c.fillRect(-6,-6,w+12,header+6);
+        c.fillStyle=tint?'#ffffff9c':'#def6f641';c.fillRect(0,header,w,1);
+      }
+      c.beginPath();c.rect(0,0,w,h);c.clip();
+      c.lineCap='round';c.lineJoin='round';
+      c.textAlign='center';c.textBaseline='alphabetic';
+      c.direction='ltr';
+    }
+    function label(value,x,y,size,room,color=ink) {
+      c.font='700 '+size+'px Arial, Helvetica, sans-serif';
+      c.fillStyle=color;
+      c.fillText(value,x,Math.round((y+size*.355)*2)/2,room);
+    }
+    function stroke(path,color,width) {
+      c.strokeStyle=color;c.lineWidth=width;c.stroke(new Path2D(path));
+    }
+    // Hand-drawn instrument figures use a shared cap height, baseline and stroke.
+    const figures=[
+      'M10 4H24L30 10V40L24 46H10L4 40V10Z',
+      'M6 13L17 4V46M6 46H28',
+      'M4 13V10L10 4H24L30 10V18L26 23L8 34L4 39V46H30',
+      'M4 4H30V10L16 24H24L30 30V40L24 46H10L4 40',
+      'M22 4L4 29V32H32M25 18V46',
+      'M30 4H5V23H24L30 29V40L24 46H10L4 40',
+      'M28 4H17L4 18V40L10 46H24L30 40V29L24 23H4',
+      'M4 11V4H30V10L12 46',
+      'M10 4H24L30 10V18L24 24H10L4 18V10ZM10 24L4 30V40L10 46H24L30 40V30L24 24',
+      'M6 46H17L30 32V10L24 4H10L4 10V21L10 27H30'
+    ];
+    function digits(value,x,y,height,room) {
+      const chars=String(value).split('');
+      if(!/^\d+(\.\d+)?$/.test(value)){label('—',x,y,height,room);return;}
+      const advance=ch=>ch==='.'?17:41;
+      const width=chars.reduce((n,ch)=>n+advance(ch),-7);
+      const scale=Math.min(height/50,room/width);
+      c.save();c.translate(x-width*scale/2,y-25*scale);c.scale(scale,scale);
+      c.lineJoin='bevel';c.lineCap='square';
+      for(const ch of chars){
+        if(ch==='.'){c.fillStyle=ink;c.fillRect(0,40,10,10);}
+        else stroke(figures[Number(ch)],ink,7.5);
+        c.translate(advance(ch),0);
+      }
+      c.restore();
+    }
+    function mark(kind,x,y,color) {
+      c.save();c.translate(x,y);
+      if(kind==='heart'){
+        c.fillStyle=color;
+        c.fill(new Path2D('M0 9L-9 0Q-14 -6 -7 -9Q-3 -11 0 -7Q3 -11 7 -9Q14 -6 9 0Z'));
+      }else{
+        const paths={
+          down:'M0 -10V5M-7 -2L0 5L7 -2M-9 10H9',
+          up:'M0 5V-10M-7 -3L0 -10L7 -3M-9 10H9',
+          pulse:'M-13 0H-7L-3 -9L3 9L7 0H13',
+          shield:'M0 -10L9 -7V-1Q9 6 0 10Q-9 6 -9 -1V-7Z'+(sample.vpn==='on'?'M-4 0L-1 3L4 -3':''),
+          pad:'M-6 -7H6Q10 -7 11 -2L13 6Q13 10 9 8L5 4H-5L-9 8Q-13 10 -13 6L-11 -2Q-10 -7 -6 -7ZM-7 -1H-3M-5 -3V1M4 0H4.5M7 -3H7.5',
+          route:'M-10 7H-6Q-3 7 0 0T6 -7H10M5 -11L10 -7L5 -3M-10 -7H-6L-4 -6M4 6L6 7H10M5 3L10 7L5 11'
         };
-        light.addColorStop(0,blend('95bac9',.28));light.addColorStop(.5,blend('e0ecef',.18));light.addColorStop(1,blend('a7ced9',.25));
-        c.fillStyle=light;
-      }else c.fillStyle='#000';
-      // Extrude glass into the gutter to prevent adjacent panels bleeding into edge mip samples.
-      c.fillRect(-6,-6,tile.w+12,tile.h+12);
-      if(tint){
-        c.fillStyle='rgba(36,64,75,.034)';
-        for(let y=4;y<tile.h;y+=6)c.fillRect(0,y,tile.w,.5);
+        stroke(paths[kind],color,kind==='pad'||kind==='route'?2.6:3.4);
       }
-      c.fillStyle=ink;
+      c.restore();
     }
-    function cells(rows,left,top,pitch,width=5,solid=false) {
-      const inset=solid?0:Math.min(miniature ? .30 : .48, pitch*(miniature ? .06 : .085));
-      const lit=(x,y)=>x>=0&&x<width&&y>=0&&y<rows.length&&(rows[y]&(1<<(width-1-x)));
-      // Thin only exposed edges. Adjacent lit cells still share their full boundary.
-      for(let y=0;y<rows.length;y++)for(let x=0;x<width;x++){
-        if(!lit(x,y))continue;
-        const l=lit(x-1,y)?0:inset,r=lit(x+1,y)?0:inset,t=lit(x,y-1)?0:inset,b=lit(x,y+1)?0:inset;
-        c.fillRect(left+x*pitch+l,top+y*pitch+t,pitch-l-r,pitch-t-b);
-      }
+    function plot(x,y,w,h) {
+      if(history.length<2)return;
+      const low=Math.min(...history),high=Math.max(...history);
+      const points=history.map((n,i)=>[x+w*i/(history.length-1),y+h*(high===low ? .5 : (high-n)/(high-low))]);
+      const [endX,endY]=points[points.length-1];
+      c.save();c.beginPath();c.moveTo(...points[0]);
+      for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+      c.strokeStyle=signal;c.lineWidth=3;c.stroke();
+      c.lineTo(endX,y+h+3);c.lineTo(x,y+h+3);c.closePath();
+      c.fillStyle=signal;c.globalAlpha=.15;c.fill();c.globalAlpha=1;
+      c.beginPath();c.arc(endX,endY,4,0,Math.PI*2);c.fill();c.restore();
     }
-    function text(value,x,top,preferred,available=570,condensed=miniature) {
-      const letters=condensed?compactGlyphs:glyphs,width=condensed?3:5,str=String(value);
-      const columns=str.length*(width+1)-1;
-      const pitch=Math.max(1,Math.floor(2*Math.min(preferred,available/columns))/2);
-      const left=Math.round(2*x-columns*pitch)/2;
-      Array.from(str).forEach((char,i)=>{
-        if(char!==' ')cells(letters[char]||letters['?'],left+i*(width+1)*pitch,top,pitch,width);
-      });
-    }
-    function heart(x,y,pitch) {
-      const rows=[54,127,127,62,28,8],opacity=[.89,1,1,.95,.87,.80];
-      rows.forEach((row,index)=>{
-        c.globalAlpha=opacity[index];cells([row],x,y+index*pitch,pitch,7,true);
-      });
-      c.globalAlpha=1;
-    }
-    face(1);
+    face(1,sample.demoSearch?0:30);
     if(sample.demoSearch){
-      text('READY',300,16,miniature?8:6);
-      for(let i=0;i<24;i++)c.fillRect(76+i*19,79,13,17);
-      text('DISCOVERY',300,113,miniature?4.5:3);
+      label('READY',300,42,mini?64:57,460);
+      c.fillStyle=signal;
+      for(let i=0;i<24;i++)c.fillRect(75+i*19,81,13,12);
+      label('DISCOVERY',300,120,mini?30:25,420,muted);
     }else{
-      const game=miniature?'GAME':'GAME MODE',bypass=miniature?'BYP':'BYPASS';
-      [game+(sample.gameMode?' ON':' OFF'),'VPN '+sample.vpn.toUpperCase(),bypass+' N/A'].forEach((v,i)=>{
-        c.globalAlpha=(i===0 && !sample.gameMode) ? .80 : .96;
-        text(v,102+i*198,10,2,182,false);
-      });
-      c.globalAlpha=.58;c.fillRect(12,40,576,1);c.fillRect(12,113,576,1);c.globalAlpha=1;
-      const headings=miniature?['↓MBIT/S','↑MBIT/S','PING MS']:['↓ MBIT/S','↑ MBIT/S','PING MS'];
-      [sample.downloadMbps,sample.uploadMbps,sample.latencyMs].forEach((v,i)=>{
-        const center=[111,321,510][i],room=[198,196,150][i];
-        c.globalAlpha=.92;text(headings[i],center,44,miniature?5.5:3.5,room,true);
-        c.globalAlpha=1;text(v,center,miniature?72:70,miniature?7.5:5.5,room);
-      });
-      ['CPU '+(vpnClock?23:sample.cpuPercent)+'%','RAM '+sample.ramPercent+'%','FLASH '+sample.flashUsedPercent+'%','TEMP '+sample.temperatureC+'°C'].forEach((v,i)=>{
-        text(v,82+i*145,121,2,134,false);
-      });
+      const statusSize=mini?23:20;
+      mark('pad',35,15,white);
+      label((mini?'GAME':'GAME MODE')+(sample.gameMode?' ON':' OFF'),137,15,statusSize,163,white);
+      mark('shield',275,15,tint&&sample.vpn==='on'?tone(0xffffff,.31):white);label('VPN '+sample.vpn.toUpperCase(),344,15,statusSize,102,white);
+      mark('route',450,15,white);label(mini?'BYP N/A':'BYPASS N/A',527,15,statusSize,122,white);
+      c.fillStyle=tint?'#162e423b':'#e1faff40';
+      for(const x of [235,433])c.fillRect(x,40,2,70);
+      c.fillRect(12,118,576,2);
+      const unitSize=mini?25:22;
+      mark('down',25,48,signal);label('MBIT/S',81,48,unitSize,80,signal);
+      plot(131,39,88,17);
+      mark('up',288,48,signal);label('MBIT/S',345,48,unitSize,82,signal);
+      mark('pulse',460,48,signal);label('PING ms',528,48,unitSize,92,signal);
+      const height=mini?54:51;
+      digits(sample.downloadMbps,118,87,height,208);
+      digits(sample.uploadMbps,335,87,height,172);
+      digits(sample.latencyMs,516,87,height,137);
+      const usage=['CPU '+sample.cpuPercent+'%','RAM '+sample.ramPercent+'%',
+        'FLASH '+sample.flashUsedPercent+'%','TEMP '+sample.temperatureC+'°C'];
+      usage.forEach((text,i)=>label(text,75+150*i,134,mini?23:20,142,muted));
     }
     c.restore();
-    face(2);
-    if(sample.demoSearch)heart(87,20,7);
-    else {
-      const days=Math.floor(sample.routerUptimeSeconds/86400),hours=Math.floor(sample.routerUptimeSeconds/3600)%24;
-      const session=sample.vpnUptimeSeconds,timer=vpnClock?Math.floor(session/60)+'M '+session%60+'S':days+'D '+hours+'H';
-      if(miniature){
-        heart(13,21,6.5);text(timer.replace(' ',''),139,22,8,140);
-      }else{
-        heart(43,9,4);text(vpnClock?'VPN':'LIVE',145,11,3.5,105);
-        text(timer,112,44,4.5,194);
-      }
+    face(2,sample.demoSearch?0:26);
+    if(sample.demoSearch){
+      c.save();c.translate(112,42);c.scale(3.2,3.2);mark('heart',0,0,signal);c.restore();
+    }else{
+      const elapsed=vpnClock?sample.vpnUptimeSeconds:sample.routerUptimeSeconds;
+      const first=Math.floor(elapsed/(vpnClock?60:86400));
+      const second=Math.floor(elapsed/(vpnClock?1:3600))%(vpnClock?60:24);
+      mark('heart',48,13,white);
+      label(vpnClock?'VPN TIME':'UPTIME',131,13,mini?23:20,128,white);
+      digits(first,49,55,43,68);label(vpnClock?'M':'D',98,63,30,26,signal);
+      digits(String(second).padStart(2,'0'),151,55,43,68);
+      label(vpnClock?'S':'H',201,63,30,26,signal);
     }
     c.restore();
     if(lcdImages.size>=3)lcdImages.delete(lcdImages.keys().next().value);
@@ -304,7 +387,7 @@
   function project(cam, x, y, z) {
     const d = -cam.sy*x+cam.cy*z, h = y-1.48, depth = cam.st*h+cam.ct*d;
     const unit = cam.scale/(1-depth*.028);
-    return [cam.width*.5+(cam.cy*x+cam.sy*z)*unit, cam.height*.5-(cam.ct*h-cam.st*d)*unit,depth];
+    return [cam.width*.5+(cam.dx||0)+(cam.cy*x+cam.sy*z)*unit, cam.height*.5+(cam.dy||0)-(cam.ct*h-cam.st*d)*unit,depth];
   }
 
   function fitTourHandles(cam,scene,radius){
@@ -350,39 +433,46 @@
       const c=nativeMaterials[role],gray=Math.floor((c>>>16)*.2126+((c>>>8)&255)*.7152+(c&255)*.0722);
       if(mono)return gray*0x010101;
       if(original)return c;
-      if(['top','topShade','accent','contact'].includes(role))return mixedColor(panel,accent,role==='topShade'?.58:.90);
-      return mixedColor(panel,ink,clamp(gray/255,.04,.84));
+      if(role==='contact')return c;
+      if(['top','topShade','accent'].includes(role))return mixedColor(0x171c21,accent,role==='topShade'?.61:.93);
+      return mixedColor(c,mixedColor(panel,ink,gray/255),theme==='light'?.12:.24);
     }
     const lit=mono?ink:original?0xffb55b:accent;
-    let active=false;
-    if(!sample.demoSearch){
-      const ports=sample.ports||[];
-      if(role.startsWith('Status_wan'))active=ports.some(p=>p.id==='wan'&&p.connected);
-      else if(role.startsWith('Status_lan'))active=ports.some(p=>p.id.startsWith('lan')&&p.connected);
-      else if(role.startsWith('Status_vpn'))active=sample.vpn==='on';
-      else if(role.includes('Terminal'))active=sample.wifiEnabled===true;
-      else active=ports.some(p=>role.startsWith(p.id+'_')&&p.connected);
-    }
-    return active?lit:mixedColor(panel,lit,.16);
+    return indicatorOn(role,sample)?lit:mixedColor(0x151b20,lit,.11);
+  }
+  function indicatorOn(role,sample){
+    if(sample.demoSearch)return false;
+    const ports=sample.ports||[];
+    if(role.startsWith('Status_wan'))return ports.some(p=>p.id==='wan'&&p.connected);
+    if(role.startsWith('Status_lan'))return ports.some(p=>p.id.startsWith('lan')&&p.connected);
+    if(role.startsWith('Status_vpn'))return sample.vpn==='on';
+    if(role.includes('Terminal'))return sample.wifiEnabled===true;
+    return ports.some(p=>role.startsWith(p.id+'_')&&p.connected&&(!role.includes('Activity')||p.activity));
   }
   function shadedGeometry(scene,look,sample){
     let cache=shadeCache.get(scene);if(!cache){cache=new Map();shadeCache.set(scene,cache);}
-    const key=look.key+'/'+Boolean(sample.demoSearch);
+    const leds=scene.roleNames.map(role=>!Object.hasOwn(nativeMaterials,role)&&indicatorOn(role,sample));
+    const key=look.key+'/'+leds.map(Number).join('');
     if(cache.has(key))return cache.get(key);
     const colors=scene.roleNames.map(role=>nativeSurfaceColor(role,look,sample)),v=scene.vertices.slice();
     for(let tri=0;tri<scene.materialRows.length;tri++){
-      const rgb=colors[scene.materialRows[tri]],light=scene.faceLight[tri]/255;
-      const r=(rgb>>>16)*light,g=((rgb>>>8)&255)*light,b=(rgb&255)*light;
-      for(let j=tri*30+3,end=j+30;j<end;j+=10){v[j]=r;v[j+1]=g;v[j+2]=b;}
+      const id=scene.materialRows[tri],rgb=colors[id];
+      const r=(rgb>>>16)/255,g=((rgb>>>8)&255)/255,b=(rgb&255)/255;
+      for(let j=tri*30+3,end=j+30;j<end;j+=10){
+        v[j]=r;v[j+1]=g;v[j+2]=b;
+        if(!v[j+5])v[j+3]=leds[id]?1:0;
+      }
     }
     if(cache.size>=3)cache.delete(cache.keys().next().value);
     cache.set(key,v);return v;
   }
   const vertexShader = `
     attribute vec3 aPosition; attribute vec3 aColor;
+    attribute vec3 aNormal; attribute vec3 aFinish;
     attribute vec2 aUV; attribute float aDisplay; attribute float aAntenna;
-    uniform vec4 uAngle; uniform vec2 uScale; uniform float uExtension;
+    uniform vec4 uAngle; uniform vec2 uScale; uniform vec2 uShift; uniform float uExtension;
     varying vec3 vColor; varying vec2 vUV; varying float vDisplay;
+    varying mediump vec3 vN, vP, vFinish;
     void main() {
       vec3 p = aPosition;
       if (aAntenna > 0.5) p.y = .84 + (p.y-.84)*uExtension;
@@ -391,7 +481,13 @@
       float depth = uAngle.w*h+uAngle.z*d;
       gl_Position = vec4((uAngle.x*p.x+uAngle.y*p.z)*uScale.x, (uAngle.z*h-uAngle.w*d)*uScale.y,
                          -depth*.10, 1.-depth*.028);
-      vColor = aColor; vUV = aUV; vDisplay = aDisplay;
+      gl_Position.xy += uShift*gl_Position.w;
+      vec3 n=aNormal;
+      if(aAntenna>.5)n.y/=max(.05,uExtension);
+      float nz=-uAngle.y*n.x+uAngle.x*n.z;
+      vN=normalize(vec3(uAngle.x*n.x+uAngle.y*n.z,uAngle.z*n.y-uAngle.w*nz,uAngle.w*n.y+uAngle.z*nz));
+      vP=vec3(uAngle.x*p.x+uAngle.y*p.z,uAngle.z*h-uAngle.w*d,depth);
+      vColor=aColor; vUV=aUV; vDisplay=aDisplay; vFinish=aFinish;
     }`;
   const fragmentShader = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -400,10 +496,45 @@
     precision mediump float;
     #endif
     uniform sampler2D uLcd;
+    uniform float uMono;
     varying vec3 vColor; varying vec2 vUV; varying float vDisplay;
+    varying mediump vec3 vN, vP, vFinish;
+    // Finite softboxes reflected by the satin finish and metal trim.
+    float boxLight(vec3 ray,vec3 center,vec3 across,vec2 size,float blur) {
+      vec3 delta=ray-center;
+      vec2 p=vec2(dot(delta,across),dot(delta,cross(center,across)));
+      vec2 edge=abs(p)-size;
+      float dist=max(edge.x,edge.y);
+      return (1.-smoothstep(-blur,blur,dist))*max(0.,dot(ray,center));
+    }
     void main() {
       if (vDisplay < .5) {
-        gl_FragColor = vec4(vColor,1.);
+        vec3 n=normalize(vN),eye=normalize(vec3(0.,0.,35.714)-vP);
+        vec3 ray=reflect(-eye,n);
+        float rough=vFinish.x,metal=vFinish.y;
+        float horizon=clamp((vP.y+2.4)*.57,0.,1.);
+        float ao=vFinish.z*mix(.73,1.,horizon);
+        float key=max(dot(n,normalize(vec3(-.56,.79,.64)-vP*.055)),0.);
+        float fill=max(dot(n,normalize(vec3(.74,.28,.61)-vP*.032)),0.);
+        float rim=max(dot(n,vec3(.31,.63,-.71)),0.);
+        vec3 irradiance=vec3(.35+.17*n.y)+key*vec3(.86,.82,.77)+fill*vec3(.31,.36,.44)+rim*.55;
+        float blur=.09+rough*rough*.84;
+        float strip=boxLight(ray,vec3(0.,.8,.6),vec3(1.,0.,0.),vec2(.82,.12),blur);
+        float edge=boxLight(ray,vec3(-.96,0.,.28),vec3(0.,1.,0.),vec2(.78,.13),blur);
+        float kick=boxLight(ray,vec3(.8,0.,-.6),vec3(0.,1.,0.),vec2(.7,.16),blur);
+        vec3 reflection=vec3(.075+.05*n.y)+vec3(1.,.98,.94)*strip*1.28
+          +vec3(.86,.93,1.)*(edge*.8+kick*1.26);
+        vec3 base=vColor*vColor;
+        float grazing=pow(1.-clamp(dot(n,eye),0.,1.),4.);
+        vec3 f0=mix(vec3(.038),base,metal);
+        vec3 spec=mix(f0,vec3(1.),grazing*(1.-rough*.76));
+        vec3 radiance=base*irradiance*(1.-.36*metal)+spec*reflection*(1.24-rough);
+        radiance*=ao;
+        radiance+=grazing*vec3(.058,.069,.083)*(.55+.45*n.y)*ao;
+        radiance+=vUV.x*(base*.86+vec3(.11,.08,.04))*max(.12,dot(n,eye));
+        vec3 color=sqrt(max(radiance,vec3(0.)));
+        color=mix(color,vec3(dot(color,vec3(.2126,.7152,.0722))),uMono);
+        gl_FragColor=vec4(color,1.);
       }
       else {
         vec4 tile = vDisplay < 1.5 ? vec4(${textureWindow(1).map(n=>n.toFixed(10)).join(',')})
@@ -434,7 +565,13 @@
         const index = gl.getAttribLocation(program,key);
         gl.enableVertexAttribArray(index); gl.vertexAttribPointer(index,size,gl.FLOAT,false,40,offset*4);
       }
-      this.u = Object.fromEntries(['uAngle','uScale','uExtension'].map(k => [k,gl.getUniformLocation(program,k)]));
+      this.surfaceBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.surfaceBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER,scene.surfaces,gl.STATIC_DRAW);
+      for(const [key,offset] of [['aNormal',0],['aFinish',12]]){
+        const index=gl.getAttribLocation(program,key);
+        gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,3,gl.FLOAT,false,24,offset);
+      }
+      this.u = Object.fromEntries(['uAngle','uScale','uShift','uExtension','uMono'].map(k => [k,gl.getUniformLocation(program,k)]));
       this.sample = scene.snapshot; this.texture = gl.createTexture();
       this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0);
@@ -442,6 +579,7 @@
     }
     setTheme(look, vpnClock = false) {
       const {tint}=look,gl=this.gl;
+      gl.uniform1f(this.u.uMono,look.theme==='night'?1:0);
       const vertices=shadedGeometry(this.scene,look,this.sample);
       if(vertices!==this.materialVertices){
         gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices);
@@ -451,8 +589,8 @@
       if (this.textureTint !== tint || this.vpnClock !== vpnClock) {
         this.vpnClock = vpnClock;
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,displayAtlas(this.sample,tint,vpnClock));
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
         if(this.aniso) gl.texParameterf(gl.TEXTURE_2D,this.aniso.TEXTURE_MAX_ANISOTROPY_EXT,
@@ -467,6 +605,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform4f(u.uAngle,cam.cy,cam.sy,cam.ct,cam.st);
       gl.uniform2f(u.uScale,2*cam.scale/cam.width,2*cam.scale/cam.height);
+      gl.uniform2f(u.uShift,2*(cam.dx||0)/cam.width,-2*(cam.dy||0)/cam.height);
       gl.uniform1f(u.uExtension,cam.extension);
       gl.drawArrays(gl.TRIANGLES,0,this.count);
       // Native paints calibrated glass after the chassis; the WebGL and Canvas passes use the same quad.
@@ -477,7 +616,8 @@
       }
     }
     dispose() {
-      this.gl.deleteBuffer(this.buffer); this.gl.deleteTexture(this.texture); this.gl.deleteProgram(this.program);
+      this.gl.deleteBuffer(this.buffer);this.gl.deleteBuffer(this.surfaceBuffer);
+      this.gl.deleteTexture(this.texture);this.gl.deleteProgram(this.program);
     }
   }
 
@@ -547,18 +687,12 @@
       this.glassTriangles=scene.glassTriangles;
       this.glassLayer=document.createElement('canvas');this.glassLayer.width=this.glassLayer.height=1;
       this.glassContext=this.glassLayer.getContext('2d');
-      this.inks=new Uint32Array(scene.vertices.length/30);
+      this.normals=scene.faceNormals;
       this.still=still;
       this.software=true;
     }
     setTheme(look,vpnClock=false){
-      const vertices=shadedGeometry(this.scene,look,this.sample);
-      if(vertices!==this.materialVertices){
-        this.materialVertices=vertices;
-        for(let tri=0,i=3;tri<this.inks.length;tri++,i+=30){
-          this.inks[tri]=rgbaWord(Math.round(vertices[i]*255),Math.round(vertices[i+1]*255),Math.round(vertices[i+2]*255));
-        }
-      }
+      this.materialVertices=shadedGeometry(this.scene,look,this.sample);
       const atlas=displayAtlas(this.sample,look.tint,vpnClock);
       if(atlas!==this.atlas){
         this.atlas=atlas;
@@ -578,10 +712,11 @@
       }
       this.pixels.fill(0);this.depth.fill(-Infinity);
       const scaleX=cam.scale*w/cam.width,scaleY=cam.scale*h/cam.height;
+      const cx=w*(.5+(cam.dx||0)/cam.width),cy=h*(.5+(cam.dy||0)/cam.height);
       for(let i=0,j=0;i<v.length;i+=10,j+=4){
         const x=v[i],z=v[i+2],y=(v[i+9]>.5 ? .84+(v[i+1]-.84)*cam.extension : v[i+1])-1.48;
         const d=-cam.sy*x+cam.cy*z,depth=cam.st*y+cam.ct*d,inv=1/(1-depth*.028);
-        p[j]=w*.5+scaleX*(cam.cy*x+cam.sy*z)*inv;p[j+1]=h*.5-scaleY*(cam.ct*y-cam.st*d)*inv;
+        p[j]=cx+scaleX*(cam.cy*x+cam.sy*z)*inv;p[j+1]=cy-scaleY*(cam.ct*y-cam.st*d)*inv;
         p[j+2]=depth*inv;p[j+3]=inv;
       }
       for(let tri=0,j=0,i=0;j<p.length;j+=12,i+=30,tri++){
@@ -591,7 +726,16 @@
         const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),x1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)-.5));
         const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),y1=Math.min(h-1,Math.floor(Math.max(ay,by,cy)-.5));
         const dzB=p[j+6]-p[j+2],dzC=p[j+10]-p[j+2],zA=p[j+2];
-        const db=vy/area,dc=-uy/area,ink=this.inks[tri],panel=v[i+8];
+        const db=vy/area,dc=-uy/area,panel=v[i+8];
+        const n=tri*3,surface=tri*18,f=this.scene.surfaces,normal=this.normals;
+        const nx=cam.cy*normal[n]+cam.sy*normal[n+2],d=-cam.sy*normal[n]+cam.cy*normal[n+2];
+        const ny=cam.ct*normal[n+1]-cam.st*d,nz=cam.st*normal[n+1]+cam.ct*d;
+        const key=Math.max(0,-.48*nx+.68*ny+.55*nz),fill=Math.max(0,.74*nx+.28*ny+.61*nz);
+        const ao=f[surface+5],metal=f[surface+4],finish=1-f[surface+3];
+        const gain=255*Math.sqrt((.35+.17*ny+.84*key+.36*fill+v[i+6]*.82)*ao*(1-.18*metal));
+        const sheen=ao*finish*(8+Math.max(0,1-Math.abs(nz-.89)*6)*(20+metal*56));
+        const ink=rgbaWord(Math.min(255,Math.round(v[i+3]*gain+sheen)),
+          Math.min(255,Math.round(v[i+4]*gain+sheen)),Math.min(255,Math.round(v[i+5]*gain+sheen)));
         for(let y=y0;y<=y1;y++){
           const dx=x0+.5-ax,dy=y+.5-ay;
           let b=(dx*vy-dy*vx)/area,c=(ux*dy-uy*dx)/area;
@@ -676,6 +820,22 @@
       try { this.vpnClock = localStorage.getItem('fh-guide-router-clock') === 'vpn'; } catch { this.vpnClock=false; }
       this.clockButton.dataset.part='clock';
       this.clockButton.addEventListener('click',e=>this.activatePart(7,e),opts);
+      this.popup=element('div','fh-tour-pop',this.stage);
+      this.popup.setAttribute('aria-live','off');
+      this.calloutTitle=element('strong','',this.popup);
+      this.figure=element('bdi','',this.popup);
+      this.figure.dir='ltr';
+      this.explain=element('span','',this.popup);
+      const svg=(tag,parent)=>{
+        const item=document.createElementNS('http://www.w3.org/2000/svg',tag);
+        parent.append(item);return item;
+      };
+      this.wire=svg('svg',this.stage);
+      this.wire.setAttribute('class','fh-tour-wire');
+      this.wire.setAttribute('aria-hidden','true');
+      this.path=svg('path',this.wire);
+      this.tip=svg('g',this.wire);
+      for(const r of [9,4])svg('circle',this.tip).setAttribute('r',r);
       this.pins = [];
       tourStops.forEach(part=>{
         const i=part.detail;if(i===7)return;
@@ -722,9 +882,137 @@
         const rtl=document.documentElement.dir==='rtl';
         const delta=event.key==='ArrowRight'?(rtl?-1:1):event.key==='ArrowLeft'?(rtl?1:-1):0;
         if(delta){event.preventDefault();this.navigate(delta);}
+        else if(event.target===this.stage && (event.key==='Enter'||event.key===' ')){
+          event.preventDefault();this.activatePart(tourStops[this.step].detail);
+        }
       },opts);
       this.enableDrag(opts);
     }
+
+    get tourLength(){return 6;}
+    // Normalized focal points keep the selected feature in frame across aspect ratios.
+    seek(p,animate=false){
+      this.overviewMode=true;
+      this.dataset.mode='show';
+      this.progress=clamp(p,0,1);
+      const order=[0,1,3,4,7,8];
+      const value=this.progress*(order.length-1);
+      const next=Math.round(value);
+      const index=order[next];
+      if(!this.focused||this.step!==index||this.position!==next){
+        this.focused=true;
+        this.step=index;
+        this.position=next;
+        this.openCard=true;
+        this.updateReadout();
+      }
+      if(!this.scene)return;
+      const narrow=this.w<=575;
+      const lcd=this.scene.anchors[0],clock=this.scene.clockAnchor;
+      const lan=this.scene.anchors[3],wan=this.scene.anchors[2];
+      const center=[0,1.48,0];
+      const pose=(yaw,tilt,zoom,target,dy,dx=0)=>({
+        yaw,tilt,zoom,extension:1,x:target[0],y:target[1],z:target[2],dy,dx
+      });
+      const top=narrow?Math.min(this.h*.49,this.popup.offsetTop+this.popup.offsetHeight+13):this.h*.105;
+      const bottom=this.h*(narrow?.937:.912);
+      const extent=Math.min(this.w*(narrow?.90:.69)/6.95,(bottom-top)/5.78);
+      const zoom=extent/Math.min(this.w/8.4,this.h/5.65);
+      const hero=(yaw,tilt)=>pose(yaw,tilt,zoom,center,(top+bottom)/this.h*.5-.5,narrow?0:.13);
+      // Short dwell windows leave each caption readable between movements.
+      const stops=[
+        hero(-.35,.34),
+        hero(.69,.23),
+        pose(2.98,.115,narrow?1.74:1.52,lan,.13),
+        pose(3.46,.12,narrow?2.04:1.82,wan,.125),
+        pose(6.09,.09,narrow?2.98:2.4,clock,.108),
+        hero(6.63,.40)
+      ];
+      const detail=pose(.035,.045,narrow?2.34:1.99,lcd,.11);
+      let a=stops[Math.floor(value)],b=stops[Math.min(stops.length-1,Math.floor(value)+1)];
+      let t=value%1;
+      if(value<1){
+        if(value<.48){b=detail;t=value/.48;}
+        else{a=detail;t=(value-.48)/.52;}
+      }
+      t=clamp((t-.08)/.84,0,1);
+      t=t*t*(3-2*t);
+      const frame={};
+      for(const key in a)frame[key]=a[key]+(b[key]-a[key])*t;
+      if(animate)this.moveTo(frame);
+      else{this.pose=frame;this.transition=null;this.schedule(true);}
+    }
+    overview(){
+      this.focused=false;
+      this.overviewMode=true;
+      this.dataset.mode='show';
+    }
+    manual(){
+      if(!this.overviewMode)return;
+      this.dispatchEvent(new Event('router-manual'));
+      this.overviewMode=false;
+      this.dataset.mode='inspect';
+      this.focused=false;
+      this.openCard=true;
+      this.updateReadout();
+    }
+    updateFocus(part,labels){
+      const i=this.overviewMode?this.position:this.step;
+      const count=this.overviewMode?this.tourLength:tourStops.length;
+      this.dispatchEvent(new CustomEvent('router-step',{detail:{position:i||0,count}}));
+      if(!this.scene||!this.overviewMode)return;
+      const snapshot=this.scene.snapshot;
+      const lang=document.documentElement.lang||'en';
+      const n=x=>new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(x);
+      const unit=lang==='ru'?'Мбит/с':lang==='ar'?'ميغابت/ث':'Mbit/s';
+      const port=snapshot.ports.find(row=>row.id===part.port);
+      const time=this.vpnClock?snapshot.vpnUptimeSeconds:snapshot.routerUptimeSeconds;
+      const timing=[Math.floor(time/3600),Math.floor(time/60)%60,time%60].map(v=>String(v).padStart(2,'0')).join(':');
+      const reading={
+        lcd:'↓ '+n(snapshot.downloadMbps)+'   ↑ '+n(snapshot.uploadMbps)+' '+unit,
+        radio0:'WPA3-SAE  ·  −46 dBm',
+        clock:timing,
+        body:'CPU '+snapshot.cpuPercent+'%   RAM '+snapshot.ramPercent+'%',
+      }[part.key] || (port?.connected ? n(port.linkMbps)+' '+unit : '—');
+      const suffix=part.key==='body'?'FoxHole':labels[this.step];
+      this.calloutTitle.textContent=suffix;
+      this.figure.textContent=reading;
+      this.explain.textContent=this.copy.showcase?.[part.key]||'';
+      this.popup.dataset.part=part.key;
+      if(this.position!==this.lastPosition&&!this.media.matches){
+        this.appear?.cancel();
+        this.appear=this.popup.animate?.([{opacity:.1,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:155,easing:'ease-out'});
+      }
+      this.lastPosition=this.position;
+      this.calloutBounds=null;
+    }
+    showLeader(cam){
+      const part=tourStops[this.step];
+      const target={lan1:3,wan:2}[part.key]??part.detail;
+      const point=this.hitPoints[target];
+      const width=cam.width,height=cam.height;
+      const [x,y]=point||[0,0];
+      const visible=x>=10&&x<=width-10&&y>=10&&y<=height-10;
+      if(!this.calloutBounds)this.calloutBounds={
+        left:this.popup.offsetLeft,top:this.popup.offsetTop,width:this.popup.offsetWidth,height:this.popup.offsetHeight
+      };
+      const box=this.calloutBounds;
+      const startX=box.left+box.width*.5,startY=box.top+box.height;
+      const side=x>box.left+box.width+32;
+      const endY=y-(part.key==='lcd'?cam.scale*.52:part.key==='clock'?cam.scale*.25:0);
+      const blocked=!visible||endY<10||(!side&&endY<startY+12);
+      this.wire.style.opacity=blocked?'0':'1';
+      if(blocked)return;
+      const px=side?box.left+box.width:startX;
+      const py=side?box.top+box.height*.55:startY;
+      const midY=py+(endY-py)*.64;
+      const midX=px+(x-px)*.48;
+      const route=side?'M'+px+' '+py+' H'+midX+' L'+x+' '+endY:
+        'M'+px+' '+py+' V'+midY+' L'+x+' '+endY;
+      this.path.setAttribute('d',route);
+      this.tip.setAttribute('transform','translate('+x+' '+endY+')');
+    }
+
 
     refreshCopy() {
       this.copy = copyForLanguage();
@@ -753,6 +1041,7 @@
         const pin=this.pins[stop.detail];
         if(pin){pin.setAttribute('aria-label',labels[index]);pin.title=labels[index];pin.setAttribute('aria-expanded',String(index===this.step && this.openCard));}
       });
+      this.updateFocus(part,labels);
       this.card.hidden=!this.openCard;
       this.cardTitle.textContent=labels[this.step];
       this.cardNote.textContent=note;
@@ -811,18 +1100,21 @@
       if (!width || !height) return;
       this.pinRadius=Math.max(26,...this.pins.filter(Boolean).map(pin=>pin.offsetWidth/2));
       this.w = width; this.h = height;
+      this.calloutBounds=null;
+      if(this.overviewMode)this.seek(this.progress);
       this.schedule(true);
     }
     resizeBuffer() {
       const {w:width,h:height}=this;
-      const budget = this.renderer.software ? 320000 : 900000;
-      const ratio = Math.min(window.devicePixelRatio || 1,2,Math.sqrt(budget/(width*height)));
+      const budget = this.renderer.software ? 1050000 : 2600000;
+      const ratio = Math.min(Math.max(window.devicePixelRatio || 1,1.75),2.75,Math.sqrt(budget/(width*height)));
       const w = Math.round(width*ratio), h = Math.round(height*ratio);
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w; this.canvas.height = h;
       }
     }
     navigate(delta) {
+      this.manual();
       const next = this.step + delta;
       this.select((next + finalStop + 1) % (finalStop + 1));
     }
@@ -837,22 +1129,27 @@
       this.schedule(true);
     }
     select(i, zoom = false) {
+      this.manual();
       this.lcdZoom = zoom;
       this.step = i;
       this.openCard = true;
       this.updateReadout();
       const pose = tourPoses[i];
-      this.moveTo(zoom ? {...pose, tilt: 0, zoom: 1.18} : pose);
+      const focus=this.scene?.anchors[0];
+      this.moveTo(zoom && focus ? {...pose, tilt:.035, zoom:2.26, x:focus[0],y:focus[1],z:focus[2],dy:.02} : pose);
     }
     showFront() { this.select(finalStop); }
     enableDrag(opts) {
       let drag,dragged=false;
       this.stage.addEventListener('click',e=>{
-        if(e.target===this.canvas && !dragged && this.hitsBody(e))this.showFront();
+        if(e.target!==this.canvas||dragged||!this.lastCam)return;
+        const hit=this.partAt(e);
+        if(hit!=null)this.activatePart(hit);
+        else if(this.hitsBody(e))this.showFront();
       },opts);
       this.stage.addEventListener('pointerdown',e => {
         dragged=false;
-        if (!e.isPrimary || e.button !== 0 || e.target !== this.canvas || !this.renderer) return;
+        if (!e.isPrimary || e.button !== 0 || !this.renderer) return;
         drag = {id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,time:e.timeStamp,speed:0,locked:false};
       },opts);
       this.stage.addEventListener('pointermove',e => {
@@ -862,6 +1159,11 @@
           if (Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)) { drag = null; return; }
           if (Math.abs(dx)<8) return;
           drag.locked = true;dragged=true;this.dragging=true;
+          if(this.overviewMode){
+            this.manual();
+            this.pose={...tourPoses[this.step],yaw:this.pose.yaw};
+          }
+          this.lcdZoom=false;
           drag.start = this.pose;
           this.transition = null;
           this.stage.setPointerCapture(e.pointerId);
@@ -905,14 +1207,24 @@
         turn.last = time;
         const t = this.media.matches ? 1 : Math.min(1,turn.elapsed/turn.duration);
         const fraction = turn.coasting ? 1-(1-t)**3 : t*t*(3-2*t);
-        const mix = key => turn.from[key]+(turn.to[key]-turn.from[key])*fraction;
-        this.pose = {yaw:mix('yaw'),tilt:mix('tilt'),zoom:mix('zoom'),extension:1};
+        const mix = (key,base=0) => (turn.from[key]??base)*(1-fraction)+(turn.to[key]??base)*fraction;
+        this.pose = {yaw:mix('yaw'),tilt:mix('tilt'),zoom:mix('zoom'),extension:1,
+          x:mix('x'),y:mix('y',1.48),z:mix('z'),dy:mix('dy'),dx:mix('dx')};
         if (t === 1) this.transition = null;
       }
       const moving = this.dragging || Boolean(this.transition);
       if (this.dirty || turn) {
         const cam = camera(this.w,this.h,this.pose);
-        fitTourHandles(cam,this.scene,this.pinRadius);
+        const pose=this.pose;
+        if(this.overviewMode||this.lcdZoom||this.transition){
+          const target=project(cam,pose.x??0,pose.y??1.48,pose.z??0);
+          cam.dx=this.w*(.5+(pose.dx||0))-target[0];
+          cam.dy=this.h*(.5+(pose.dy||0))-target[1];
+        }else fitTourHandles(cam,this.scene,this.pinRadius);
+        const ground=project(cam,0,-.79,0);
+        this.stage.style.setProperty('--floor-x',ground[0]+'px');
+        this.stage.style.setProperty('--floor-y',(ground[1]+cam.scale*.1)+'px');
+        this.stage.style.setProperty('--floor-width',cam.scale*(6.4-.9*Math.abs(cam.sy))+'px');
         this.resizeBuffer();
         this.renderer.draw(cam,moving); this.placePins(cam);
         const firstDraw = !this.drawn;
@@ -922,6 +1234,8 @@
       if (this.transition) this.schedule();
     }
     activatePart(detail,event){
+      if(this.dragging)return;
+      const showing=this.overviewMode;
       if(event?.detail)detail=this.nearestPin(event,detail);
       const index=visitIndex.get(detail);
       if(detail===7){
@@ -934,7 +1248,7 @@
         this.select(index,zoom);return;
       }
       if(detail===14){this.showFront();return;}
-      if(index===this.step){this.openCard=!this.openCard;this.updateReadout();this.schedule(true);}
+      if(!showing&&index===this.step){this.openCard=!this.openCard;this.updateReadout();this.schedule(true);}
       else this.select(index);
     }
     nearestPin(event,fallback){
@@ -947,6 +1261,32 @@
         const d=Math.hypot(point[0]-x,point[1]-y);if(d<distance){distance=d;best=k;}
       }
       return best;
+    }
+    partAt(event){
+      const bounds=this.stage.getBoundingClientRect();
+      const x=event.clientX-bounds.left,y=event.clientY-bounds.top,cam=this.lastCam;
+      const near=(index,rx,ry)=>{
+        const point=this.hitPoints[index];
+        return point&&(Math.abs(point[0]-x)<rx&&Math.abs(point[1]-y)<ry);
+      };
+      if(cam.cy>.32){
+        if(near(7,Math.max(18,cam.scale*.45),Math.max(16,cam.scale*.22)))return 7;
+        if(near(0,cam.scale*1.55*Math.max(.48,cam.cy),Math.max(18,cam.scale*.5)))return 0;
+      }
+      for(const [k,side] of [[4,-1],[1,1]]){
+        const [ax,ay]=this.hitPoints[k],base=project(cam,side*2.16,1,-.88);
+        if(Math.abs(ax-x)<19&&y>=ay-22&&y<=base[1])return k;
+      }
+      if(cam.cy<-.38){
+        const points=[[2,11],[3,12],[5,5],[6,6],[11,11],[12,12]];
+        let best=24,part=null;
+        for(const [i,detail] of points){
+          const pt=this.hitPoints[i],distance=Math.hypot(pt[0]-x,pt[1]-y);
+          if(distance<best){part=detail;best=distance;}
+        }
+        return part;
+      }
+      return null;
     }
     hitsBody(event){
       if(!this.lastCam)return false;
@@ -963,14 +1303,26 @@
       const points=this.scene.anchors.map(point=>project(cam,...point));
       if(this.scene.clockAnchor)points[7]=project(cam,...this.scene.clockAnchor);
       this.hitPoints=points;this.lastCam=cam;
+      if(this.overviewMode){
+        this.showLeader(cam);
+        return;
+      }
+      if(rear && Math.abs(points[11][0]-points[12][0])<46 && Math.abs(points[11][1]-points[12][1])<46){
+        // Stagger adjacent cable controls along the two leads on phones.
+        points[11]=points[2];
+        if(Math.abs(points[11][1]-points[12][1])<46)
+          points[12][1]=Math.min(this.h-23,points[11][1]+46);
+      }
       for(const part of tourStops){
         const i=part.detail,point=points[i],pin=i===7?this.clockButton:this.pins[i];
-        pin.hidden=!point || (part.side==='front'&&!front) || (part.side==='rear'&&!rear);
+        pin.hidden=!point || (part.side==='front'&&!front) || (part.side==='rear'&&!rear) ||
+          point[0]<0 || point[1]<0 || point[0]>this.w || point[1]>this.h || (this.lcdZoom && part.key!=='lcd');
         if(!pin.hidden)pin.style.transform=`translate3d(${point[0]}px,${point[1]}px,0) translate(-50%,-50%)`;
       }
     }
 
     disconnectedCallback() {
+      this.appear?.cancel();
       this.abort?.abort(); this.abort=null;
       this.card?.remove();
       this.observed?.disconnect(); this.resize?.disconnect(); this.observer?.disconnect();
